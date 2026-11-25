@@ -245,7 +245,7 @@ let _load_file path=
   of_xml_nodes nodes
 
 let load_file_exn path=
-  try _load_file path with _-> failwith "load_file"
+  try _load_file path with _-> invalid_arg "not a valid XML file"
 
 let load_file path=
   try Some (_load_file path) with _-> None
@@ -299,8 +299,8 @@ let outline_of_points_open head (points:contour_point list)=
   with Invalid_argument _-> None
 
 let outline_of_points_close (points:contour_point list)=
-  let rec find_start elt=
-    match elt.Circle.value.typ with
+  let rec find_start (elt:_ Circle.elt)=
+    match elt.value.typ with
     | Move-> elt
     | Line-> elt
     | Offcurve-> find_start elt.right

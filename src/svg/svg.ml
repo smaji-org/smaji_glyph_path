@@ -52,8 +52,8 @@ module Adjust = struct
 
   let viewBox_fit_frame t= t.paths
     |> Svg_path.paths_frame
-    |> Option.map @@ fun frame->
-      let height= frame.Path.height
+    |> Option.map @@ fun (frame: Path.frame)->
+      let height= frame.height
       and width= frame.width
       and min_x= frame.x
       and min_y= frame.y in

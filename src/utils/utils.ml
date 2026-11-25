@@ -566,8 +566,8 @@ module Dlist = struct
       }
 
   let to_list dlist=
-    let[@tail_mod_cons] rec to_list elt=
-      match elt.Elt.right with
+    let[@tail_mod_cons] rec to_list (elt: _ Elt.t)=
+      match elt.right with
       | None-> [elt.value]
       | Some next-> elt.value :: to_list next
     in
@@ -609,7 +609,7 @@ module Dlist = struct
         right= t.head;
       }
       in
-      Option.iter (fun head-> head.Elt.left <- Some elt) t.head;
+      Option.iter (fun (head: _ Elt.t)-> head.left <- Some elt) t.head;
       {
         t with
         head= Some elt;
@@ -636,7 +636,7 @@ module Dlist = struct
         right= None;
       }
       in
-      Option.iter (fun tail-> tail.Elt.right <- Some elt) t.tail;
+      Option.iter (fun (tail: _ Elt.t)-> tail.right <- Some elt) t.tail;
       {
         t with
         tail= Some elt;
@@ -646,14 +646,14 @@ module Dlist = struct
   let remove t elt=
     if t.length > 0 then begin
       Option.iter
-        (fun head->
+        (fun (head: _ Elt.t)->
           if head == elt then
-            t.head <- head.Elt.right)
+            t.head <- head.right)
         t.head;
       Option.iter
-        (fun tail->
+        (fun (tail: _ Elt.t)->
           if tail == elt then
-            t.tail <- tail.Elt.left)
+            t.tail <- tail.left)
         t.tail;
       Elt.remove elt;
     end
