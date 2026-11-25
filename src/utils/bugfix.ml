@@ -11,8 +11,11 @@
 let string_ends_with ~suffix str=
   let str_len= String.length str
   and suffix_len= String.length suffix in
-  let sub= String.sub str (str_len-suffix_len) suffix_len in
-  sub = suffix
+  if str_len >= suffix_len then
+    let sub= String.sub str (str_len-suffix_len) suffix_len in
+    sub = suffix
+  else
+    false
 
 let string_of_float f=
   let str= string_of_float f in
