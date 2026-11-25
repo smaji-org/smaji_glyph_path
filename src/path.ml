@@ -251,14 +251,17 @@ let frame path=
   let acc= frame_dummy
   and prev_end= path.start
   and prev_ctrl= None in
-  let (frame, last)= calc acc prev_ctrl prev_end path.segments in
-  let frame=
-    { frame with
-      width= max 1. frame.width;
-      height= max 1. frame.height;
-    }
-  in
-  (frame, last)
+  match path.segments with
+  | []-> (acc, prev_end)
+  | _->
+    let (frame, last)= calc acc prev_ctrl prev_end path.segments in
+    let frame=
+      { frame with
+        width= max 1. frame.width;
+        height= max 1. frame.height;
+      }
+    in
+    (frame, last)
 
 let frame_algo_svg path=
   let rec calc acc prev prev_ctrl prev_end segments=
