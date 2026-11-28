@@ -19,7 +19,7 @@ Note, this project is specifically designed for glyph path manipulation and is n
 * Multi-Format Support:
     * SVG Path Processing
     * Glif Path Processing
-* Format convertion between Svg.t, Glif.t, Path.t.
+* Format conversion between Svg.t, Glif.t, Path.t.
 
 
 ## Module Overview
