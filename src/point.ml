@@ -56,20 +56,30 @@ let distance ?(from={x=0.;y=0.}) (p2:t)=
   and y= difference.y in
   x *. x +. y *. y |> Float.sqrt
 
-let length points=
-  let rec length fst acc prev points=
+let length_and_last points=
+  let rec length acc prev points=
     match points with
     | []->
-      let acc= acc +. distance ~from:prev fst in
-      acc
+      acc, Some prev
     | point::tl->
-      let acc= acc +. distance ~from:point prev in
-      length fst acc point tl
+      let acc= acc +. distance ~from:prev point in
+      length acc point tl
   in
   match points with
-  | [fst;snd]-> distance ~from:fst snd
-  | fst::snd::thd::tl-> length fst 0. fst (snd::thd::tl)
-  | _-> 0.
+  | fst::snd::tl-> length 0. fst (snd::tl)
+  | [point]-> 0., Some point
+  | []-> 0., None
+
+let length points=
+  let length, _last= length_and_last points in
+  length
+
+let perimeter points=
+  match length_and_last points with
+  | acc, Some last->
+    let hd= List.hd points in
+    acc +. distance ~from:hd last
+  | acc, None-> acc
 
 let radian vec=
   let length= distance vec in

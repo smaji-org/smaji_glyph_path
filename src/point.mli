@@ -21,6 +21,9 @@ val distance : ?from:t -> t -> float
 val length : t list -> float
 (** [length points] is the length of the path described by the sequential points in [points] *)
 
+val perimeter : t list -> float
+(** [perimeter points] is the perimeter of the path described by the sequential points in [points]. This function treats the given points as a closed path. That is, the first and last points will be connected before the calculation is performing. *)
+
 val radian : t -> cell
 (** [radian p] is the radian angle of [p]. *)
 
