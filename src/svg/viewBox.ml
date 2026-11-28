@@ -5,7 +5,7 @@
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
  * Licence   : GPL2
  *
- * This file is a part of Smaji_glyph_outline.
+ * This file is a part of Smaji_glyph_path.
  *)
 
 open! Bugfix
