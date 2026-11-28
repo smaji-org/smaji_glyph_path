@@ -50,5 +50,5 @@ val load_file : string -> t option
 (** [load_file path] returns [Some t] if the [path] points to a legal svg glyph path file, otherwise, [None] is returned *)
 
 val load_file_exn : string -> t
-(** [load_file_exn path] returns [t] if the path points to a legal svg glyph path file, otherwise an exception is raised *)
+(** [load_file_exn path] returns [t] if the path points to a legal svg glyph path file, otherwise an Invalid_argument exception is raised *)
 

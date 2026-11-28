@@ -111,7 +111,7 @@ let load_file_exn path=
   let _dtd, nodes= Ezxmlm.from_channel chan in
   match of_xml_nodes nodes with
   | Some svg-> svg
-  | None-> invalid_arg "illegal gsd file"
+  | None-> invalid_arg "illegal svg file"
 
 let load_file path=
   try Some (load_file_exn path)
