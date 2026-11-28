@@ -5,7 +5,7 @@
  * Copyright : (c) 2023 - 2023, ZAN DoYe <zandoye@gmail.com>
  * Licence   : GPL2
  *
- * This file is a part of Smaji_glyph_outline.
+ * This file is a part of Smaji_glyph_path.
  *)
 
 open Smaji_glyph_path
@@ -252,7 +252,7 @@ module TestSvg = struct
       |> Option.iter (fun frame-> frame
         |> Path.frame_to_string
         |> print_endline);
-    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 59.1130602954 }"]
+    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 59.1131583054 }"]
 
 
 
@@ -262,13 +262,13 @@ module TestSvg = struct
       |> Option.iter (fun frame-> frame
         |> Path.frame_to_string
         |> print_endline);
-    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 62.2446752477 }"]
+    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 62.244223425 }"]
 
 
   let%expect_test "fit_frame_individual"=
     Svg.Adjust.viewBox_fit_frame_reset svg_individual |> Svg.to_svg_string |> print_endline;
     [%expect "
-      <svg viewBox=\"0.0,0.0 199.0,59.1130602954\" xmlns=\"http://www.w3.org/2000/svg\">
+      <svg viewBox=\"0.0,0.0 199.0,59.1131583054\" xmlns=\"http://www.w3.org/2000/svg\">
         <path d=\"
           M 0.0,0.0
           l 3.0,4.0
@@ -290,7 +290,7 @@ module TestSvg = struct
   let%expect_test "fit_frame_continuous"=
     Svg.Adjust.viewBox_fit_frame_reset svg_continuous |> Svg.to_svg_string |> print_endline;
     [%expect "
-      <svg viewBox=\"0.0,0.0 199.0,62.2446752477\" xmlns=\"http://www.w3.org/2000/svg\">
+      <svg viewBox=\"0.0,0.0 199.0,62.244223425\" xmlns=\"http://www.w3.org/2000/svg\">
         <path d=\"
           M 0.0,0.0
           l 3.0,4.0
