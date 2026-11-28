@@ -1,5 +1,5 @@
 (*
- * path.ml
+ * svg_path.ml
  * -----------
  * Copyright : (c) 2023 - 2026, smaji.org
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
@@ -107,11 +107,7 @@ let command_adjust_position ~dx ~dy cmd=
   | Cmd_T desc-> Cmd_T { end'= adj_p desc.end' }
   | Cmd_t _ as t-> t
 
-  | Cmd_A desc-> Cmd_A { desc with
-      rx= desc.rx +. dx;
-      ry= desc.ry +. dy;
-      end'= adj_p desc.end';
-    }
+  | Cmd_A desc-> Cmd_A { desc with end'= adj_p desc.end' }
   | Cmd_a _ as a-> a
 
 let command_adjust_scale ~x ~y cmd=
@@ -596,18 +592,44 @@ module Parser = struct
 
   let number_sep= spaces >> option (char ',') >> spaces
 
+  let svg_number=
+    let fractional= char '.' >> many1 num_dec |>> (fun cl-> string_of_cl ('.'::cl)) |>> float_of_string in
+    let integer= many1 num_dec |>> string_of_cl |>> float_of_string in
+    let complete=
+      let* i= integer in
+      let* f= fractional in
+      return (i +. f)
+    and i= integer << option (char '.')
+    and f= fractional in
+    complete <|> i <|> f
+
   let float1=
-    let* neg= option (char '-') in
-    let* integer= many1 num_dec << option (char '.') in
-    let* fractional= option (many1 num_dec) in
-    let neg= Option.is_some neg in
-    let integer= integer |> string_of_cl |> float_of_string in
-    let fractional= match fractional with
-      | None-> 0.
-      | Some cl-> "." ^ (string_of_cl cl) |> float_of_string
+    let* sign= option ((char '-') <|> (char '+')) in
+    let* svg_number= svg_number in
+    let* e= option (
+      (char 'e' <|> char 'E') >>
+      let* sign= option ((char '-') <|> (char '+')) in
+      let* exp= many1 num_dec in
+      let sign=
+        match sign with
+        | None-> 1.
+        | Some c-> if c = '-' then -1. else 1.
+      in
+      let exp= exp |> string_of_cl |> float_of_string in
+      return (Float.pow 10. (sign *. exp))
+      )
     in
-    let num= integer +. fractional in
-    let result= if neg then -. num else num in
+    let neg=
+      match sign with
+      | None-> false
+      | Some c-> c = '-'
+    in
+    let e=
+      match e with
+      | None-> 1.
+      | Some e-> e
+    in
+    let result= e *. (if neg then -. svg_number else svg_number) in
     return result
 
   let float2=

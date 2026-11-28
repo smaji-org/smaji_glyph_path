@@ -1,5 +1,5 @@
 (*
- * path.mli
+ * svg_path.mli
  * -----------
  * Copyright : (c) 2023 - 2026, smaji.org
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
@@ -22,7 +22,7 @@ type quadratic_desc = { ctrl : point; end' : point; }
 (** The type of description of quadratic bézier curve command*)
 
 type s_quadratic_desc = { end' : point; }
-(** The type of description of subsequent cubic bézier curve command*)
+(** The type of description of subsequent quadratic bézier curve command*)
 
 (** The type of description of elliptical arc curve command*)
 type arc_desc = {
@@ -114,13 +114,13 @@ type t = sub list
 (** {2 Frame and frame arithemetic } *)
 
 val sub_frame : ?prev:point -> sub -> Path.frame * point
-(** Calcuate the best fit frame and the endpoint of the [sub]. *)
+(** Calculate the best fit frame and the endpoint of the [sub]. *)
 
 val frame : t -> Path.frame option
-(** Calcuate the best fit frame of [Svg_path.t]. *)
+(** Calculate the best fit frame of [Svg_path.t]. *)
 
 val paths_frame : t list -> Path.frame option
-(** Calcuate the best fit frame of [Svg_path.t list]. *)
+(** Calculate the best fit frame of [Svg_path.t list]. *)
 
 (** {2 Adjust sub segment or path } *)
 module Adjust :
