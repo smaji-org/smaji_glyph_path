@@ -20,11 +20,13 @@ type t=
   | XoY of xoy
 
 let to_yox (xy:xoy)=
+  if xy.slope = 0. then invalid_arg "the slope is zero";
   let yx_slope= 1. /. xy.slope in
   let y= -. xy.x *. yx_slope in
   {slope=yx_slope; y}
 
 let to_xoy (yx:yox)=
+  if yx.slope = 0. then invalid_arg "the slope is zero";
   let xy_slope= 1. /. yx.slope in
   let x= -. yx.y *. xy_slope in
   {slope=xy_slope; x}

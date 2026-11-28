@@ -26,7 +26,7 @@ val to_string : t -> string
 type point = Point.t
 
 val of_vec_point : vec:point -> point -> t
-(** [of_vec_point ~vec point] is a line passing through [pont] and its slope is [vec] *)
+(** [of_vec_point ~vec point] is a line passing through [point] and its slope is [vec] *)
 
 val of_points : point -> point -> t
 (** [of_points p1 p2] is a line passing through both [p1] and [p2] *)
