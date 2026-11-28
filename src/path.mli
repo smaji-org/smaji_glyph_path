@@ -1,11 +1,11 @@
 (*
- * outline.mli
+ * path.mli
  * -----------
  * Copyright : (c) 2023 - 2026, smaji.org
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
  * Licence   : GPL2
  *
- * This file is a part of Smaji_glyph_outline.
+ * This file is a part of Smaji_glyph_path.
  *)
 
 type point= Point.t
@@ -29,7 +29,7 @@ type t = { start : point; segments : segment list; }
 (** The type of glyph path *)
 
 val get_end : t -> point
-(** [get_end t] returns the endpoit of the path [t] *)
+(** [get_end t] returns the endpoint of the path [t] *)
 
 type frame = {
   x: Point.cell; y: Point.cell;
@@ -58,15 +58,15 @@ val is_open : t -> bool
 (** Determine whether the path is open i.e. a stroke path *)
 
 val segment_frame : point -> segment -> frame
-(** Calcuate the best fit frame from the given start point and segment *)
+(** Calculate the best fit frame from the given start point and segment *)
 
 val frame : t -> frame * point
-(** Calcuate the best fit frame and the endpoint of the path *)
+(** Calculate the best fit frame and the endpoint of the path *)
 
 val frame_dummy : frame
 
 val frame_algo_svg : t -> frame * point
-(** Calcuate the best fit frame and the endpoint of the path by the algorithm used in SVG image processing *)
+(** Calculate the best fit frame and the endpoint of the path by the algorithm used in SVG image processing *)
 
 val segment_map :
   op:('a -> point -> point) -> param:'a -> segment -> segment
