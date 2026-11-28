@@ -9,7 +9,7 @@
  *)
 
 
-(** This is not a generic module. This module only contains some auxiliary functions to help handling some two-dimensiona vectors *)
+(** This is not a generic module. This module only contains some auxiliary functions to help handling some two-dimensional vectors *)
 
 type column = { r1 : Point.cell; r2 : Point.cell }
 
@@ -23,16 +23,16 @@ val ( * ) : t -> t -> t
 (** Matrix multiplication *)
 
 val clockwise : radian:float -> t
-(** [clockwise ~radian] is a matrix, which will rotate a vector clockwisely ~radian angle *)
+(** [clockwise ~radian] is a matrix, which will rotate a vector clockwise ~radian angle *)
 
 val anticlock : radian:float -> t
-(** [anticlock ~radian] is a matrix, which will rotate a vector anticlockly ~radian angle *)
+(** [anticlock ~radian] is a matrix, which will rotate a vector anticlockwise ~radian angle *)
 
 val clockwise_d : degree:float -> t
-(** [clockwise_d degree] is a matrix, which will rotate a vector clockwisely [degree] angle *)
+(** [clockwise_d degree] is a matrix, which will rotate a vector clockwise [degree] angle *)
 
 val anticlock_d : degree:float -> t
-(** [anticlock_d degree] is a matrix, which will rotate a vector anticlockly [degree] angle *)
+(** [anticlock_d degree] is a matrix, which will rotate a vector anticlockwise [degree] angle *)
 
 val clockwise_90 : t
 (** Return [clockwise_d ~degree:90.0] *)
