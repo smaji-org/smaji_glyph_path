@@ -5,7 +5,7 @@
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
  * Licence   : GPL2
  *
- * This file is a part of Smaji_glyph_outline.
+ * This file is a part of Smaji_glyph_path.
  *)
 
 open! Bugfix
@@ -195,12 +195,12 @@ let get_advance glyph=
   | attrs, _->
     let width= xml_attr_opt "width" attrs
       |> Fun.flip Option.bind float_of_string_opt
-    and height= xml_attr_opt "width" attrs
+    and height= xml_attr_opt "height" attrs
       |> Fun.flip Option.bind float_of_string_opt in
     (match width, height with
-    | None, None-> { height= 0.; width= 0. }
-    | Some width, None-> { width= 0.; height= width }
-    | None, Some height-> { width= height; height }
+    | None, None-> { width= 0.; height= 0. }
+    | Some width, None-> { width; height= 0. }
+    | None, Some height-> { width= 0.; height }
     | Some width, Some height-> { width; height }
     )
   | exception Not_found-> { height= 0.; width= 0. }
@@ -299,13 +299,22 @@ let outline_of_points_open head (points:contour_point list)=
   with Invalid_argument _-> None
 
 let outline_of_points_close (points:contour_point list)=
-  let rec find_start (elt:_ Circle.elt)=
-    match elt.value.typ with
-    | Move-> elt
-    | Line-> elt
-    | Offcurve-> find_start elt.right
-    | Curve-> elt
-    | Qcurve-> elt
+  let find_start (elt:_ Circle.elt)=
+    let mark= elt in
+    let rec find_start (elt:_ Circle.elt)=
+      match elt.value.typ with
+      | Move-> elt
+      | Line-> elt
+      | Offcurve->
+        let right= elt.right in
+        if right == mark then
+          invalid_arg "no start point"
+        else
+          find_start elt.right
+      | Curve-> elt
+      | Qcurve-> elt
+    in
+    find_start elt
   in
   let build_next building (elt:contour_point Circle.elt)=
     let open Point in
@@ -439,7 +448,7 @@ let glif_string_of_outline_elm ?(indent=0) elm=
   | Component c->
     let attrs=
       c.identifier
-        |> Option.map (fun i-> [sprintf "base=\"%s\"" i])
+        |> Option.map (fun i-> [sprintf "identifier=\"%s\"" i])
         |> Option.value ~default:[]
       |> List.cons @@ sprintf "yOffset=\"%s\"" (string_of_float c.yOffset)
       |> List.cons @@ sprintf "xOffset=\"%s\"" (string_of_float c.xOffset)

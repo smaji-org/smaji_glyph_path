@@ -5,7 +5,7 @@
  * Copyright : (c) 2023 - 2026, ZAN DoYe <zandoye@gmail.com>
  * Licence   : GPL2
  *
- * This file is a part of Smaji_glyph_outline.
+ * This file is a part of Smaji_glyph_path.
  *)
 
 type point = Point.t
@@ -16,7 +16,7 @@ type cubic_desc = { ctrl1 : point; ctrl2 : point; end' : point; }
 (** The type of description of quadratic bézier curve command*)
 type quadratic_desc = { ctrl : point; end' : point; }
 
-(** The type of compoment, which is one of two types of the child element of the outline element. *)
+(** The type of component, which is one of two types of the child element of the outline element. *)
 type component = {
   base : string option; (** name of the base glyph *)
   xScale : float;
@@ -81,7 +81,7 @@ type t = {
   elements : outline_elm list; (** sub elements included in the outline element. *)
 }
 
-(** [load_file path] returns [t] if the file specified by path is read and parsed successfully, otherwise exn Failure is emitted. *)
+(** [load_file path] returns [t] if the file specified by path is read and parsed successfully, otherwise exn Invalid_argument is emitted. *)
 val load_file_exn : string -> t
 
 (** [load_file path] returns [t] if the file specified by path is read and parsed successfully, otherwise [None] is returned. *)
