@@ -60,13 +60,15 @@ val is_open : t -> bool
 val segment_frame : point -> segment -> frame
 (** Calculate the best fit frame from the given start point and segment *)
 
-val frame : t -> frame * point
-(** Calculate the best fit frame and the endpoint of the path *)
-
 val frame_dummy : frame
 
+val frame : t -> frame * point
+(** Calculate the best fit frame and the endpoint of the path.
+  The implicit control point of a [SQcurve] or [SCcurve] segment is always computed as the reflection of the previous segment's control point. *)
+
 val frame_algo_svg : t -> frame * point
-(** Calculate the best fit frame and the endpoint of the path by the algorithm used in SVG image processing *)
+(** Calculate the best fit frame and the endpoint of the path by the algorithm used in SVG image processing.
+  The implicit control point of a [SQcurve] or [SCcurve] segment is computed as the reflection of the previous segment's control point only if the previous segment is a curve of the same degree ([Qcurve]/[SQcurve] for a [SQcurve], [Ccurve]/[SCcurve] for a [SCcurve]); otherwise it is the current point. *)
 
 val segment_map :
   op:('a -> point -> point) -> param:'a -> segment -> segment
