@@ -30,14 +30,20 @@ let glif_of_svg_exn (svg:Svg.t)=
     Glif.{ width; height }
   and unicodes= []
   and elements=
-    svg.paths
-      |> List.map @@ List.map (fun sub->
+    let[@tail_mod_cons] rec trace ~prev subs=
+      match subs with
+      | []-> []
+      | sub::tl->
         let identifier= None
+        and last= Path.get_end (Svg_path.sub_to_path ~prev sub)
         and points= sub
-          |> Svg_path.sub_to_path
+          |> Svg_path.sub_to_path ~prev
           |> Glif.points_of_path
         in
-        Glif.Contour { identifier; points })
+        Glif.Contour { identifier; points } :: trace ~prev:last tl
+    in
+    svg.paths
+      |> List.map @@ trace ~prev:Point.zero
       |> List.concat
   in
   Glif.{
