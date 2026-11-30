@@ -56,7 +56,7 @@ module TestPath = struct
 end
 
 module TestSvg = struct
-  let%expect_test "move"=
+  let%expect_test "move_absolute"=
     (match Svg.Svg_path.of_string "M12,23-3,1m 0.2\n, \n0.3L 20 , 20" with
     | Some path->
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
@@ -67,7 +67,7 @@ module TestSvg = struct
       Relative 0.2,0.3; L 20.0,20.0"]
 
 
-  let%expect_test "move"=
+  let%expect_test "move_relative"=
     (match Svg.Svg_path.of_string "m12,23-3,1 2,3L20 , 20" with
     | Some path->
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
@@ -415,7 +415,7 @@ module TestGlif = struct
       offcurve 237.0 25.0
       curve 237.0 88.0"]
 
-  let%expect_test "outline_of_points"=
+  let%expect_test "outline_of_points a"=
     "a.xml" |> load_file |> Option.iter @@ fun glif->
       glif.elements |> List.iter (function
         | Component _-> ()
@@ -434,7 +434,7 @@ module TestGlif = struct
         Ccurve { ctrl1: (237.0,152.0); ctrl2: (193.0,187.0); end: (134.0,187.0) }
       }"]
 
-  let%expect_test "outline_of_points"=
+  let%expect_test "outline_of_points b 1"=
     "b.xml" |> load_file |> Option.iter @@ fun glif->
       glif.elements |> List.iter (function
         | Component _-> ()
@@ -468,7 +468,7 @@ module TestGlif = struct
         Ccurve { ctrl1: (422.0,130.0); ctrl2: (363.0,58.0); end: (283.0,58.0) }
       }"]
 
-  let%expect_test "outline_to_points"=
+  let%expect_test "outline_to_points b 2"=
     "b.xml" |> load_file |> Option.iter @@ fun glif->
       glif.elements |> List.iter (function
         | Component _-> ()
