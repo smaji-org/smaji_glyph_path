@@ -587,7 +587,7 @@ module Dlist = struct
     Elt.insert_right elt value;
     Option.iter
       (fun tail-> if tail == elt then t.tail <- tail.right)
-      t.head
+      t.tail
 
   let insert_first t value=
     if length t = 0 then
