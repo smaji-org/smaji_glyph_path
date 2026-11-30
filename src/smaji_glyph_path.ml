@@ -34,12 +34,10 @@ let glif_of_svg_exn (svg:Svg.t)=
       match subs with
       | []-> []
       | sub::tl->
-        let identifier= None
-        and last= Path.get_end (Svg_path.sub_to_path ~prev sub)
-        and points= sub
-          |> Svg_path.sub_to_path ~prev
-          |> Glif.points_of_path
-        in
+        let identifier= None in
+        let path= Svg_path.sub_to_path ~prev sub in
+        let last= Path.get_end path
+        and points= Glif.points_of_path path in
         Glif.Contour { identifier; points } :: trace ~prev:last tl
     in
     svg.paths
