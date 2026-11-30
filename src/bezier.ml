@@ -79,18 +79,22 @@ let plot ?s points=
 
 let plot_cubic= plot3
 
-let best_fit_frame plots= List.fold_left
-  (fun ((p_min, p_max): point * point) (p:point)->
-    let min_x= Float.min p_min.x p.x
-    and min_y= Float.min p_min.y p.y
-    and max_x= Float.max p_max.x p.x
-    and max_y= Float.max p_max.y p.y in
-    let min= Point.{x= min_x; y= min_y}
-    and max= Point.{x= max_x; y= max_y} in
-    (min, max)
-  )
-  Point.(
-    {x= Float.infinity; y= Float.infinity},
-    {x= Float.neg_infinity; y= Float.neg_infinity}
-  )
-  plots
+let best_fit_frame plots=
+  match plots with
+  | []-> invalid_arg "empty plots is invalid"
+  | _->
+    ListLabels.fold_left
+      ~f:(fun ((p_min, p_max): point * point) (p:point)->
+        let min_x= Float.min p_min.x p.x
+        and min_y= Float.min p_min.y p.y
+        and max_x= Float.max p_max.x p.x
+        and max_y= Float.max p_max.y p.y in
+        let min= Point.{x= min_x; y= min_y}
+        and max= Point.{x= max_x; y= max_y} in
+        (min, max)
+      )
+      ~init:Point.(
+        {x= Float.infinity; y= Float.infinity},
+        {x= Float.neg_infinity; y= Float.neg_infinity}
+      )
+      plots

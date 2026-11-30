@@ -319,7 +319,17 @@ let frame_algo_svg path=
   and prev= Line {x= infinity; y= infinity}
   and prev_end= path.start
   and prev_ctrl= None in
-  calc acc prev prev_ctrl prev_end path.segments
+  match path.segments with
+  | []-> (acc, prev_end)
+  | _->
+    let (frame, last)= calc acc prev prev_ctrl prev_end path.segments in
+    let frame=
+      { frame with
+        width= max 1. frame.width;
+        height= max 1. frame.height;
+      }
+    in
+    (frame, last)
 
 let frame_paths ?(algo=frame) paths=
   let frames= paths |> List.map (fun path->

@@ -141,6 +141,9 @@ let unit_vector (vec:point)=
 let vector_sum= Point.(List.fold_left Ops.(+) zero)
 
 let vector_mean l=
+  match l with
+  | []-> Point.zero
+  | _->
   let open Point in
   let (count, sum)= List.fold_left
     (fun (c, acc) vec->

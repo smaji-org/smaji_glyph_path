@@ -80,31 +80,35 @@ module Adjust = struct
     { svg with paths }
 end
 
-let of_xml_nodes nodes=
+let of_xml_nodes_exn nodes=
   let open Utils in
   let get_paths nodes=
     Ezxmlm.members_with_attr "path" nodes
   in
   let attrs, svg= nodes |> Ezxmlm.member_with_attr "svg" in
-  match Ezxmlm.get_attr "viewBox" attrs |> ViewBox.of_string with
-  | Some viewBox->
-    let paths=
-      let container= match xml_member_opt "g" svg with
-        | Some g-> g
-        | None-> svg
-      in
-      container
-        |> get_paths
-        |> List.map (fun (attrs, _)->
-          Ezxmlm.get_attr "d" attrs)
-        |> List.filter_map Svg_path.of_string
+  let viewBox= Ezxmlm.get_attr "viewBox" attrs |> ViewBox.of_string |> Option.get in
+  let paths=
+    let container= match xml_member_opt "g" svg with
+      | Some g-> g
+      | None-> svg
     in
-    Some {viewBox; paths}
-  | None-> None
+    container
+      |> get_paths
+      |> List.map (fun (attrs, _)->
+        Ezxmlm.get_attr "d" attrs)
+      |> List.filter_map Svg_path.of_string
+  in
+  Some {viewBox; paths}
+
+let of_xml_nodes nodes=
+  try of_xml_nodes_exn nodes
+  with _-> None
 
 let of_string str=
-  let _dtd, nodes= Ezxmlm.from_string str in
-  of_xml_nodes nodes
+  try
+    let _dtd, nodes= Ezxmlm.from_string str in
+    of_xml_nodes nodes
+  with _-> None
 
 let load_file_exn path=
   in_channel_with_open_text path @@ fun chan->

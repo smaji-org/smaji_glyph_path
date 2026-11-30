@@ -33,14 +33,18 @@ let of_tuple (x,y)= {x;y}
 
 module Ops = struct
   let ( *> ) f p= { x= f *. p.x; y= f *. p.y }
-  let ( /> ) f p= { x= f /. p.x; y= f /. p.y }
+  let ( /> ) f p=
+    if p.x = 0. || p.y = 0. then invalid_arg "division by zero" else
+    { x= f /. p.x; y= f /. p.y }
   let ( *< ) = Fun.flip ( *> )
   let ( /< ) p f= { x= p.x /. f; y= p.y /. f}
 
   let ( + ) p1 p2= { x= p1.x+.p2.x; y= p1.y+.p2.y }
   let ( - ) p1 p2= { x= p1.x-.p2.x; y= p1.y-.p2.y }
   let ( * ) p1 p2= { x= p1.x*.p2.x; y= p1.y*.p2.y }
-  let ( / ) p1 p2= { x= p1.x/.p2.x; y= p1.y/.p2.y }
+  let ( / ) p1 p2=
+    if p2.x = 0. || p2.y = 0. then invalid_arg "division by zero" else
+    { x= p1.x/.p2.x; y= p1.y/.p2.y }
 end
 
 let to_string p= Printf.sprintf "(%s,%s)"
@@ -82,6 +86,7 @@ let perimeter points=
   | acc, None-> acc
 
 let radian vec=
+  if vec = zero then invalid_arg "zero vector" else
   let length= distance vec in
   let calc v= acos (v.x /. length) in
   if vec.y >= 0. then
