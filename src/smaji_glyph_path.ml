@@ -55,7 +55,7 @@ let glif_of_svg_exn (svg:Svg.t)=
 
 let glif_of_svg (svg:Svg.t)=
   try Some (glif_of_svg_exn svg) with
-  | Invalid_argument _-> None
+  | _-> None
 
 
 let svg_of_glif (glif:Glif.t)=
