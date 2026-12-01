@@ -37,10 +37,10 @@ module Line = Line
 module Utils = Utils
 (** Internal general utils *)
 
-val glif_of_svg : Svg.t -> Glif.t option
+val glif_of_svg : ?name:string -> Svg.t -> Glif.t option
 (** Convert from svg to glif *)
 
-val glif_of_svg_exn : Svg.t -> Glif.t
+val glif_of_svg_exn : ?name:string -> Svg.t -> Glif.t
 (** Convert from svg to glif, raising an exception if the conversion fails *)
 
 val svg_of_glif : Glif.t -> Svg.t

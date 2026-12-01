@@ -20,9 +20,8 @@ module Matrix = Matrix
 module Line = Line
 module Bugfix = Bugfix
 
-let glif_of_svg_exn (svg:Svg.t)=
-  let name= ""
-  and format= 2
+let glif_of_svg_exn ?(name="") (svg:Svg.t)=
+  let format= 2
   and formatMinor= 0
   and advance=
     let width= svg.viewBox.width
@@ -53,8 +52,8 @@ let glif_of_svg_exn (svg:Svg.t)=
     elements
   }
 
-let glif_of_svg (svg:Svg.t)=
-  try Some (glif_of_svg_exn svg) with
+let glif_of_svg ?(name="") (svg:Svg.t)=
+  try Some (glif_of_svg_exn ~name svg) with
   | _-> None
 
 
