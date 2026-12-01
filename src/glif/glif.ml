@@ -39,10 +39,10 @@ type contour_point_type=
 let contour_point_type_of_string= function
   | "move"     -> Move
   | "line"     -> Line
-  | "offcurve" -> Offcurve
+  | "" | "offcurve" -> Offcurve
   | "curve"    -> Curve
   | "qcurve"   -> Qcurve
-  | _          -> Offcurve
+  | typ          -> invalid_arg ("contour point type " ^ typ)
 
 let string_of_contour_point_type= function
   | Move     -> "move"
@@ -234,10 +234,14 @@ let of_xml_nodes nodes=
     elements;
   }
 
+let of_string_exn string=
+  try
+    let _dtd, nodes= Ezxmlm.from_string string in
+    of_xml_nodes nodes
+  with _-> invalid_arg "not a valid GLIF file"
 
 let of_string string=
-  let _dtd, nodes= Ezxmlm.from_string string in
-  of_xml_nodes nodes
+  try Some (of_string_exn string) with _-> None
 
 let _load_file path=
   in_channel_with_open_text path @@ fun chan->
@@ -245,7 +249,7 @@ let _load_file path=
   of_xml_nodes nodes
 
 let load_file_exn path=
-  try _load_file path with _-> invalid_arg "not a valid XML file"
+  try _load_file path with _-> invalid_arg "not a valid GLIF file"
 
 let load_file path=
   try Some (_load_file path) with _-> None

@@ -81,14 +81,17 @@ type t = {
   elements : outline_elm list; (** sub elements included in the outline element. *)
 }
 
-(** [load_file path] returns [t] if the file specified by path is read and parsed successfully, otherwise exn Invalid_argument is emitted. *)
+(** [load_file_exn path] returns [t] if the file specified by path is read and parsed successfully, otherwise exn Invalid_argument is emitted. *)
 val load_file_exn : string -> t
 
-(** [load_file path] returns [t] if the file specified by path is read and parsed successfully, otherwise [None] is returned. *)
+(** [load_file path] returns [Some t] if the file specified by path is read and parsed successfully, otherwise [None] is returned. *)
 val load_file : string -> t option
 
-(** [of_string string] reads and parses the string and return the represented glif. *)
-val of_string : string -> t
+(** [of_string_exn string] reads and parses the string and return the represented glif. This function raises exception if the [string] is no a valid glif representation. *)
+val of_string_exn : string -> t
+
+(** [of_string string] reads and parses the string and return the represented glif [Some t]. *)
+val of_string : string -> t option
 
 (** Convert contour_point list to the general outline path. *)
 val outline_of_points : contour_point list -> Path.t option
