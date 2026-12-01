@@ -44,12 +44,17 @@ let lerp list s=
   in
   lerp_n list
 
+let check_step s=
+  if s < 1 then
+    invalid_arg "step is less than 1"
+
 let plot2 ?s p0 p1 p2=
   let s=
     match s with
     | Some s-> s
     | None-> [p0; p1; p2] |> Point.length |> Int.of_float
   in
+  check_step s;
   List.init (s+1)
     (fun step->
       lerp2 p0 p1 p2
@@ -62,22 +67,26 @@ let plot3 ?s p0 p1 p2 p3=
     match s with
     | Some s-> s
     | None-> [p0; p1; p2; p3] |> Point.length |> Int.of_float
-  in  List.init (s+1)
+  in
+  check_step s;
+  List.init (s+1)
     (fun step->
       lerp3 p0 p1 p2 p3
       ((float_of_int step) /. (float_of_int s)))
+
+let plot_cubic= plot3
 
 let plot ?s points=
   let s=
     match s with
     | Some s-> s
     | None-> points |> Point.length |> Int.of_float
-  in  List.init (s+1)
+  in
+  check_step s;
+  List.init (s+1)
     (fun step->
       lerp points
       ((float_of_int step) /. (float_of_int s)))
-
-let plot_cubic= plot3
 
 let best_fit_frame plots=
   match plots with
