@@ -4,7 +4,7 @@ authors: [ "ZAN DoYe" ]
 homepage: "https://github.com/smaji-org/smaji_glyph_path"
 bug-reports: "https://github.com/smaji-org/smaji_glyph_path/issues"
 license: "GPL2"
-dev-repo: "git+https://https://github.com/smaji-org/smaji_glyph_path"
+dev-repo: "git+https://github.com/smaji-org/smaji_glyph_path"
 build: [
   ["dune" "build" "-p" name "-j" jobs]
 ]
@@ -13,7 +13,7 @@ depends: [
   "dune" {>= "1.6.0"}
   "ezxmlm" {>= "1.0.0"}
 ]
-synopsis: "glyph outline manipulation library"
+synopsis: "glyph path manipulation library"
 description: """
-A library to analyze, reform, compose glyph outline
+A library to analyze, reform, compose glyph path
 """
