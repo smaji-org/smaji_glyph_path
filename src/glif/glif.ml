@@ -387,7 +387,6 @@ let outline_of_points (points:contour_point list)=
     | _-> outline_of_points_close points
 
 let points_of_path (path:Path.t)=
-  let dummy= (Point.zero, Point.zero) in
   let[@tail_mod_cons] rec to_points
     prev (* used to calc the reflection of the control point *)
     (segments: Path.segment list)
@@ -396,7 +395,7 @@ let points_of_path (path:Path.t)=
     | []-> []
     | segment::tl->
       match segment with
-      | Line p-> { p; typ= Line } :: to_points dummy tl
+      | Line p-> { p; typ= Line } :: to_points (p, p) tl
       | Qcurve { ctrl; end'; }->
         let p1=
           { p= ctrl; typ= Offcurve }
@@ -434,7 +433,7 @@ let points_of_path (path:Path.t)=
           { p= end'; typ= Curve } in
         p1::p2::p3 :: to_points (ctrl, end') tl
   in
-  let points= to_points dummy path.segments in
+  let points= to_points (path.start, path.start) path.segments in
   if Path.is_closed path then
     points
   else
