@@ -581,13 +581,15 @@ module Dlist = struct
     Elt.insert_left elt value;
     Option.iter
       (fun head-> if head == elt then t.head <- head.left)
-      t.head
+      t.head;
+    t.length <- t.length + 1
 
   let insert_elt_right t elt value=
     Elt.insert_right elt value;
     Option.iter
       (fun tail-> if tail == elt then t.tail <- tail.right)
-      t.tail
+      t.tail;
+    t.length <- t.length + 1
 
   let insert_first t value=
     if length t = 0 then
@@ -656,6 +658,7 @@ module Dlist = struct
             t.tail <- tail.left)
         t.tail;
       Elt.remove elt;
+      t.length <- t.length - 1
     end
 
   let iter ~f t=
