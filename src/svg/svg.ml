@@ -20,7 +20,7 @@ type t= {
   paths: Svg_path.t list;
 }
 
-let to_svg_string ?(close=true) ?(indent=0) t=
+let to_svg_string ?(indent=0) t=
   let step= 2 in
   let open Printf in
   let viewBox= ViewBox.to_string_svg t.viewBox in
@@ -28,7 +28,7 @@ let to_svg_string ?(close=true) ?(indent=0) t=
     |> List.map (fun path->
       sprintf "%s<path d=\"\n%s\"\n%s/>"
         (String.make (indent+step) ' ')
-        (Svg_path.to_string_svg ~close ~indent:(indent+step*2) path)
+        (Svg_path.to_string_svg ~indent:(indent+step*2) path)
         (String.make (indent+step) ' ')
       )
     |> String.concat "\n"
