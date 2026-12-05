@@ -52,6 +52,7 @@ type command =
   | Cmd_t of s_quadratic_desc
   | Cmd_A of arc_desc
   | Cmd_a of arc_desc
+  | Cmd_z
 
 type start_point = Absolute of point | Relative of point
 
@@ -147,16 +148,14 @@ val to_string_hum : t -> string
 (** [to_string_hum path] is the human readable representation of [path] *)
 
 val sub_to_string_svg :
-  ?close:bool -> ?prev:point -> ?indent:int -> sub -> string
-(** [sub_to_string_svg ?close ?prev ?indent sub] is the svg formatted string of [sub].
-  - [close] is default to true, so a "Z" command is appended to make the path closed
+  ?prev:point -> ?indent:int -> sub -> string
+(** [sub_to_string_svg ?prev ?indent sub] is the svg formatted string of [sub].
   - if [prev] is given, a relative path is reallocated based on it.
   - [indent] is default to zero. An [indent] spaces prefixed string is returned.
   *)
 
-val to_string_svg : ?close:bool -> ?indent:int -> t -> string
-(** [to_string_svg ?close ?indent path] is the svg formatted string of [path].
-  - [close] is default to true, so a "Z" command is appended to make the path closed
+val to_string_svg : ?indent:int -> t -> string
+(** [to_string_svg ?indent path] is the svg formatted string of [path].
   - [indent] is default to zero. An [indent] spaces prefixed string is returned.
   *)
 
