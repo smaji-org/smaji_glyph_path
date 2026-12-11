@@ -304,72 +304,6 @@ let sub_of_path (path:Path.t)=
   in
   { start; segments }
 
-(*
-let sub_to_path ?(prev=Point.zero) sub=
-  let start=
-    match sub.start with
-    | Absolute point-> point
-    | Relative point-> Point.Ops.(prev + point)
-  in
-  let[@tail_mod_cons] rec to_path prev segments=
-    let open Point in
-    let open Ops in
-    match segments with
-    | []-> []
-    | Cmd_L point :: tl-> Path.Line point :: to_path point tl
-    | Cmd_l point :: tl->
-      let next= prev + point in
-      Line next :: to_path next tl
-    | Cmd_H x :: tl->
-      let next= {x; y= prev.y} in
-      Line next :: to_path next tl
-    | Cmd_h dx :: tl->
-      let next= {prev with x= prev.x+.dx} in
-      Line next :: to_path next tl
-    | Cmd_V y :: tl->
-      let next= {x= prev.x; y} in
-      Line next :: to_path next tl
-    | Cmd_v dy :: tl->
-      let next= {prev with y= prev.y+.dy} in
-      Line next :: to_path next tl
-    | Cmd_C {ctrl1;ctrl2;end'} :: tl->
-      Ccurve {ctrl1;ctrl2;end'} :: to_path end' tl
-    | Cmd_c {ctrl1;ctrl2;end'} :: tl->
-      let ctrl1= prev + ctrl1
-      and ctrl2= prev + ctrl2
-      and end'= prev + end' in
-      Ccurve {ctrl1; ctrl2; end'} :: to_path end' tl
-    | Cmd_S {ctrl2; end'} :: tl->
-      SCcurve {ctrl= ctrl2; end'} :: to_path end' tl
-    | Cmd_s {ctrl2; end'} :: tl->
-      let ctrl= prev + ctrl2
-      and end'= prev + end' in
-      SCcurve {ctrl; end'} :: to_path end' tl
-
-    | Cmd_Q {ctrl; end'} :: tl->
-      Qcurve {ctrl; end'} :: to_path end' tl
-    | Cmd_q {ctrl; end'} :: tl->
-      let ctrl= prev + ctrl
-      and end'= prev + end' in
-      Qcurve {ctrl; end'} :: to_path end' tl
-    | Cmd_T {end'} :: tl-> SQcurve end' :: to_path end' tl
-    | Cmd_t {end'} :: tl->
-      let end'= prev + end' in
-      SQcurve end' :: to_path end' tl
-
-    | Cmd_A arc_desc :: tl->
-      let end'= arc_desc.end' in
-      Path.Line end':: to_path end' tl
-    | Cmd_a arc_desc :: tl->
-      let end'= arc_desc.end' + prev in
-      Path.Line end':: to_path end' tl
-    | Cmd_z :: _->
-      [Path.Line start]
-  in
-  let segments= sub.segments |> to_path start in
-  Path.{ start; segments }
-*)
-
 let sub_to_path_end ?(prev=Point.zero) sub=
   let start=
     match sub.start with
@@ -447,7 +381,7 @@ let sub_to_path_end ?(prev=Point.zero) sub=
       let ps, last= to_path end' tl in
       Path.Line end':: ps, last
     | Cmd_z :: _->
-      [Path.Line start], prev
+      [Path.Line start], start
   in
   let segments, next= sub.segments |> to_path start in
   Path.{ start; segments }, next
