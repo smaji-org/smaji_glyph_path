@@ -48,7 +48,7 @@ let plot2 ?s p0 p1 p2=
   let s=
     match s with
     | Some s-> s
-    | None-> [p0; p1; p2] |> Point.length |> Int.of_float |> max 1
+    | None-> [p0; p1; p2] |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
     (fun step->
@@ -61,7 +61,7 @@ let plot3 ?s p0 p1 p2 p3=
   let s=
     match s with
     | Some s-> s
-    | None-> [p0; p1; p2; p3] |> Point.length |> Int.of_float |> max 1
+    | None-> [p0; p1; p2; p3] |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
     (fun step->
@@ -74,7 +74,7 @@ let plot ?s points=
   let s=
     match s with
     | Some s-> s
-    | None-> points |> Point.length |> Int.of_float |> max 1
+    | None-> points |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
     (fun step->
