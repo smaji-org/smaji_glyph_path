@@ -68,7 +68,9 @@ let path_to_string ?(indent=0) path=
   Printf.sprintf "%s{\n%s%s\n%s\n%s}" indent_str indent_str1 start segements indent_str
 
 let is_closed path=
-  path.start = get_end path
+  match path.segments with
+  | []-> false
+  | _-> path.start = get_end path
 
 let is_open= Fun.negate is_closed
 
