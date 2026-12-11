@@ -293,7 +293,7 @@ let outline_of_points_open head (points:contour_point list)=
           let ctrl= List.hd building in
           let end'= point.p in
           Path.Qcurve { ctrl ; end' } :: build [] tl
-        | _-> assert false;
+        | _-> invalid_arg "dangling offcurve";
         )
   in
   try
@@ -343,7 +343,7 @@ let outline_of_points_close (points:contour_point list)=
         let ctrl2= {x=elt_ctrl2.value.p.x; y=elt_ctrl2.value.p.y} in
         let end'= {x=elt.value.p.x; y=elt.value.p.y} in
         Right (Path.Ccurve { ctrl1; ctrl2; end' })
-      | _-> assert false;
+      | _-> invalid_arg "dangling offcurve";
       )
     | Qcurve->
       (match Dlist.length building with
@@ -353,7 +353,7 @@ let outline_of_points_close (points:contour_point list)=
         let ctrl= elt_ctrl.value.p in
         let end'= elt.value.p in
         Right (Path.Qcurve { ctrl ; end' })
-      | _-> assert false;
+      | _-> invalid_arg "dangling offcurve";
       )
   in
   let circle= Circle.of_list points in
