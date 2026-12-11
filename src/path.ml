@@ -237,7 +237,7 @@ let frame path=
       in
       calc acc (Some ctrl2) end' tl
   in
-  let acc= frame_dummy
+  let acc= { x= path.start.x; y= path.start.y; width= 0.; height= 0. }
   and prev_end= path.start
   and prev_ctrl= None in
   match path.segments with
@@ -246,8 +246,8 @@ let frame path=
     let (frame, last)= calc acc prev_ctrl prev_end path.segments in
     let frame=
       { frame with
-        width= max 1. frame.width;
-        height= max 1. frame.height;
+        width= frame.width;
+        height= frame.height;
       }
     in
     (frame, last)
@@ -304,7 +304,7 @@ let frame_algo_svg path=
       in
       calc acc segment (Some ctrl2) end' tl
   in
-  let acc= frame_dummy
+  let acc= { x= path.start.x; y= path.start.y; width= 0.; height= 0. }
   and prev= Line {x= infinity; y= infinity}
   and prev_end= path.start
   and prev_ctrl= None in
@@ -314,8 +314,8 @@ let frame_algo_svg path=
     let (frame, last)= calc acc prev prev_ctrl prev_end path.segments in
     let frame=
       { frame with
-        width= max 1. frame.width;
-        height= max 1. frame.height;
+        width= frame.width;
+        height= frame.height;
       }
     in
     (frame, last)
