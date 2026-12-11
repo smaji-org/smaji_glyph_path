@@ -98,12 +98,6 @@ let radian vec=
       y= -. vec.y;
     }
 
-let rotate ~radian:_radian point=
-  let angle_point= radian point in
-  let angle_rotate= _radian +. angle_point in
-  let open Float in
-  let length= pow point.x 2. +. pow point.y 2. |> sqrt in
-  let x= cos angle_rotate *. length
-  and y= sin angle_rotate *. length in
-  {x;y}
-
+let rotate ~radian:_radian p=
+  let c= cos _radian and s= sin _radian in
+  { x= c *. p.x -. s *. p.y; y= s *. p.x +. c *. p.y }
