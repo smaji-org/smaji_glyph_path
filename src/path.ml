@@ -345,7 +345,14 @@ let fit_frame ?(algo=frame) ~target paths=
       y= target.y;
     }
   in
-  let ratio= let open Point.Ops in size_target / size_paths in
+  let safe_div p1 p2=
+    let open Point in
+    let x= if p2.x = 0. then 1. else p1.x /. p2.x
+    and y= if p2.y = 0. then 1. else p1.y /. p2.y
+    in
+    { x; y }
+  in
+  let ratio= safe_div size_target size_paths in
   let paths_current= List.map (scale ~r:ratio) paths in
   let paths_current_frame= frame_paths paths_current in
   let delta=
