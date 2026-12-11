@@ -48,9 +48,6 @@ val frame_to_string : frame -> string
 val path_to_string : ?indent:int -> t -> string
 (** [path_to_string ?indent path] is the written representation of [path] with [indent] spaces prefixed. [indent] is default to zero. *)
 
-val end_of_segments : t -> point option
-(** Return the endpoint of the segments of the path, None is returned if the path has no segments. *)
-
 val is_closed : t -> bool
 (** Determine whether the path is closed i.e. an outline path *)
 

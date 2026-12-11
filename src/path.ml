@@ -67,21 +67,8 @@ let path_to_string ?(indent=0) path=
   in
   Printf.sprintf "%s{\n%s%s\n%s\n%s}" indent_str indent_str1 start segements indent_str
 
-let end_of_segments path=
-  match path.segments with
-  | []-> None
-  | _->
-    Option.some @@ match path.segments |> List.rev |> List.hd with
-    | Line point-> point
-    | Qcurve { ctrl=_; end' }-> end'
-    | Ccurve { ctrl1=_; ctrl2=_; end' }-> end'
-    | SQcurve point-> point
-    | SCcurve { ctrl=_; end' }-> end'
-
 let is_closed path=
-  match end_of_segments path with
-  | Some end'-> path.start = end'
-  | None-> false
+  path.start = get_end path
 
 let is_open= Fun.negate is_closed
 
