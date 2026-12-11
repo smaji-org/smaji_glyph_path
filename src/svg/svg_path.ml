@@ -304,6 +304,7 @@ let sub_of_path (path:Path.t)=
   in
   { start; segments }
 
+(*
 let sub_to_path ?(prev=Point.zero) sub=
   let start=
     match sub.start with
@@ -367,6 +368,100 @@ let sub_to_path ?(prev=Point.zero) sub=
   in
   let segments= sub.segments |> to_path start in
   Path.{ start; segments }
+*)
+
+let sub_to_path_end ?(prev=Point.zero) sub=
+  let start=
+    match sub.start with
+    | Absolute point-> point
+    | Relative point-> Point.Ops.(prev + point)
+  in
+  let rec to_path prev segments=
+    let open Point in
+    let open Ops in
+    match segments with
+    | []-> [], prev
+    | Cmd_L point :: tl->
+      let ps, last= to_path point tl in
+      Path.Line point :: ps, last
+    | Cmd_l point :: tl->
+      let next= prev + point in
+      let ps, last= to_path next tl in
+      Line next :: ps, last
+    | Cmd_H x :: tl->
+      let next= {x; y= prev.y} in
+      let ps, last= to_path next tl in
+      Line next :: ps, last
+    | Cmd_h dx :: tl->
+      let next= {prev with x= prev.x+.dx} in
+      let ps, last= to_path next tl in
+      Line next :: ps, last
+    | Cmd_V y :: tl->
+      let next= {x= prev.x; y} in
+      let ps, last= to_path next tl in
+      Line next :: ps, last
+    | Cmd_v dy :: tl->
+      let next= {prev with y= prev.y+.dy} in
+      let ps, last= to_path next tl in
+      Line next :: ps, last
+    | Cmd_C {ctrl1;ctrl2;end'} :: tl->
+      let ps, last= to_path end' tl in
+      Ccurve {ctrl1;ctrl2;end'} :: ps, last
+    | Cmd_c {ctrl1;ctrl2;end'} :: tl->
+      let ctrl1= prev + ctrl1
+      and ctrl2= prev + ctrl2
+      and end'= prev + end' in
+      let ps, last= to_path end' tl in
+      Ccurve {ctrl1; ctrl2; end'} :: ps, last
+    | Cmd_S {ctrl2; end'} :: tl->
+      let ps, last= to_path end' tl in
+      SCcurve {ctrl= ctrl2; end'} :: ps, last
+    | Cmd_s {ctrl2; end'} :: tl->
+      let ctrl= prev + ctrl2
+      and end'= prev + end' in
+      let ps, last= to_path end' tl in
+      SCcurve {ctrl; end'} :: ps, last
+
+    | Cmd_Q {ctrl; end'} :: tl->
+      let ps, last= to_path end' tl in
+      Qcurve {ctrl; end'} :: ps, last
+    | Cmd_q {ctrl; end'} :: tl->
+      let ctrl= prev + ctrl
+      and end'= prev + end' in
+      let ps, last= to_path end' tl in
+      Qcurve {ctrl; end'} :: ps, last
+    | Cmd_T {end'} :: tl->
+      let ps, last= to_path end' tl in
+      SQcurve end' ::  ps, last
+    | Cmd_t {end'} :: tl->
+      let end'= prev + end' in
+      let ps, last= to_path end' tl in
+      SQcurve end' :: ps, last
+
+    | Cmd_A arc_desc :: tl->
+      let end'= arc_desc.end' in
+      let ps, last= to_path end' tl in
+      Path.Line end':: ps, last
+    | Cmd_a arc_desc :: tl->
+      let end'= arc_desc.end' + prev in
+      let ps, last= to_path end' tl in
+      Path.Line end':: ps, last
+    | Cmd_z :: _->
+      [Path.Line start], prev
+  in
+  let segments, next= sub.segments |> to_path start in
+  Path.{ start; segments }, next
+
+let sub_to_path ?(prev=Point.zero) sub=
+  let path, _end= sub_to_path_end ~prev sub in
+  path
+
+let rec to_paths ?(prev=Point.zero) t=
+  match t with
+  | []-> []
+  | sub::tl->
+    let path, last= sub_to_path_end ~prev sub in
+    path :: to_paths ~prev:last tl
 
 let sub_frame ?(prev=Point.zero) sub=
   sub |> sub_to_path ~prev |> Path.frame_algo_svg
@@ -737,132 +832,125 @@ module Parser = struct
 end
 
 let sub_of_parser_commands (commands:Parser.command list)=
-  let of_parser_commands start (p_commands:Parser.command list)=
-    let[@tail_mod_cons] rec of_parser_commands (p_commands:Parser.command list)=
-      match p_commands with
-      | []-> [], []
-      | hd::tl-> match hd with
-        | Cmd_M _-> [], p_commands
-        | Cmd_m _-> [], p_commands
-        | Cmd_L points->
-          (match points with
-          | point::points->
-            let commands, remaining= of_parser_commands (Cmd_L points :: tl) in
-            Cmd_L point :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_l points->
-          (match points with
-          | point::points->
-            let commands, remaining= of_parser_commands (Cmd_l points :: tl) in
-            Cmd_l point :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_H floats->
-          (match floats with
-          | float::floats->
-            let commands, remaining= of_parser_commands (Cmd_H floats :: tl) in
-            Cmd_H float :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_h floats->
-          (match floats with
-          | float::floats->
-            let commands, remaining= of_parser_commands (Cmd_h floats :: tl) in
-            Cmd_h float :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_V floats->
-          (match floats with
-          | float::floats->
-            let commands, remaining= of_parser_commands (Cmd_V floats :: tl) in
-            Cmd_V float :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_v floats->
-          (match floats with
-          | float::floats->
-            let commands, remaining= of_parser_commands (Cmd_v floats :: tl) in
-            Cmd_v float :: commands, remaining
-          | []-> of_parser_commands tl)
+  let[@tail_mod_cons] rec of_parser_commands (p_commands:Parser.command list)=
+    match p_commands with
+    | []-> [], []
+    | hd::tl-> match hd with
+      | Cmd_M _-> [], p_commands
+      | Cmd_m _-> [], p_commands
+      | Cmd_L points->
+        (match points with
+        | point::points->
+          let commands, remaining= of_parser_commands (Cmd_L points :: tl) in
+          Cmd_L point :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_l points->
+        (match points with
+        | point::points->
+          let commands, remaining= of_parser_commands (Cmd_l points :: tl) in
+          Cmd_l point :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_H floats->
+        (match floats with
+        | float::floats->
+          let commands, remaining= of_parser_commands (Cmd_H floats :: tl) in
+          Cmd_H float :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_h floats->
+        (match floats with
+        | float::floats->
+          let commands, remaining= of_parser_commands (Cmd_h floats :: tl) in
+          Cmd_h float :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_V floats->
+        (match floats with
+        | float::floats->
+          let commands, remaining= of_parser_commands (Cmd_V floats :: tl) in
+          Cmd_V float :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_v floats->
+        (match floats with
+        | float::floats->
+          let commands, remaining= of_parser_commands (Cmd_v floats :: tl) in
+          Cmd_v float :: commands, remaining
+        | []-> of_parser_commands tl)
 
-        | Cmd_C descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_C descs :: tl) in
-            Cmd_C desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_c descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_c descs :: tl) in
-            Cmd_c desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_S descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_S descs :: tl) in
-            Cmd_S desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_s descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_s descs :: tl) in
-            Cmd_s desc :: commands, remaining
-          | []-> of_parser_commands tl)
+      | Cmd_C descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_C descs :: tl) in
+          Cmd_C desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_c descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_c descs :: tl) in
+          Cmd_c desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_S descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_S descs :: tl) in
+          Cmd_S desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_s descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_s descs :: tl) in
+          Cmd_s desc :: commands, remaining
+        | []-> of_parser_commands tl)
 
-        | Cmd_Q descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_Q descs :: tl) in
-            Cmd_Q desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_q descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_q descs :: tl) in
-            Cmd_q desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_T points->
-          (match points with
-          | point::points->
-            let commands, remaining= of_parser_commands (Cmd_T points :: tl) in
-            Cmd_T { end'= point } :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_t points->
-          (match points with
-          | point::points->
-            let commands, remaining= of_parser_commands (Cmd_t points :: tl) in
-            Cmd_t { end'= point } :: commands, remaining
-          | []-> of_parser_commands tl)
+      | Cmd_Q descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_Q descs :: tl) in
+          Cmd_Q desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_q descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_q descs :: tl) in
+          Cmd_q desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_T points->
+        (match points with
+        | point::points->
+          let commands, remaining= of_parser_commands (Cmd_T points :: tl) in
+          Cmd_T { end'= point } :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_t points->
+        (match points with
+        | point::points->
+          let commands, remaining= of_parser_commands (Cmd_t points :: tl) in
+          Cmd_t { end'= point } :: commands, remaining
+        | []-> of_parser_commands tl)
 
-        | Cmd_A descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_A descs :: tl) in
-            Cmd_A desc :: commands, remaining
-          | []-> of_parser_commands tl)
-        | Cmd_a descs->
-          (match descs with
-          | desc::descs->
-            let commands, remaining= of_parser_commands (Cmd_a descs :: tl) in
-            Cmd_a desc :: commands, remaining
-          | []-> of_parser_commands tl)
+      | Cmd_A descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_A descs :: tl) in
+          Cmd_A desc :: commands, remaining
+        | []-> of_parser_commands tl)
+      | Cmd_a descs->
+        (match descs with
+        | desc::descs->
+          let commands, remaining= of_parser_commands (Cmd_a descs :: tl) in
+          Cmd_a desc :: commands, remaining
+        | []-> of_parser_commands tl)
 
-        | Cmd_Z | Cmd_z->
-          (match start with
-          | Absolute point-> [Cmd_L point]
-          | Relative _-> invalid_arg "command Z is not compatible with a releative start")
-          , tl
-    in
-    of_parser_commands p_commands
+      | Cmd_Z | Cmd_z-> [Cmd_z] , tl
   in
   match commands with
   | Cmd_M (point::points)::tl->
     (try
       let start= Absolute point in
-      let (segments, remaining)= of_parser_commands start ((Cmd_L points)::tl) in
+      let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
       Some { start; segments }, remaining
     with _ -> None, commands)
   | Cmd_m (point::points)::tl->
     (try
       let start= Relative point in
-      let segments, remaining= of_parser_commands start ((Cmd_l points)::tl) in
+      let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
       Some { start; segments }, remaining
     with _-> None, commands)
   | _-> None, commands

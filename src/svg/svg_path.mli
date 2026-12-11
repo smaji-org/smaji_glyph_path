@@ -245,3 +245,5 @@ val sub_of_path : Path.t -> sub
 val sub_to_path : ?prev:point -> sub -> Path.t
 (** Convert [sub] command to [Path.t]. this function will straighten elliptical arc since its not used in glyph path so it is not supported. *)
 
+val to_paths : ?prev:point -> t -> Path.t list
+(** Convert [t], i.e. [sub list], to [Path.t list]. *)
