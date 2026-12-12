@@ -642,41 +642,41 @@ module Parser = struct
 
   let cmd_M=
     let* _= tag_M in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_M points
   let cmd_m=
     let* _= tag_m in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_m points
 
   let cmd_L=
     let* _= tag_L in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_L points
   let cmd_l=
     let* _= tag_l in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_l points
   let cmd_H=
     let* _= tag_H in
-    let* numbers= sepStartBy1 (option spaces) float1 in
+    let* numbers= sepStartBy1 number_sep float1 in
     return @@ Cmd_H numbers
   let cmd_h=
     let* _= tag_h in
-    let* numbers= sepStartBy1 (option spaces) float1 in
+    let* numbers= sepStartBy1 number_sep float1 in
     return @@ Cmd_h numbers
   let cmd_V=
     let* _= tag_V in
-    let* numbers= sepStartBy1 (option spaces) float1 in
+    let* numbers= sepStartBy1 number_sep float1 in
     return @@ Cmd_V numbers
   let cmd_v=
     let* _= tag_v in
-    let* numbers= sepStartBy1 (option spaces) float1 in
+    let* numbers= sepStartBy1 number_sep float1 in
     return @@ Cmd_v numbers
 
   let cmd_C=
     let* _= tag_C in
-    let* points= sepStartBy1 (option spaces) float6 in
+    let* points= sepStartBy1 number_sep float6 in
     let descs= points |> List.map (fun (p1, p2, p3, p4, p5, p6)->
       { ctrl1={x=p1; y=p2};
         ctrl2={x=p3; y=p4};
@@ -686,7 +686,7 @@ module Parser = struct
     return @@ Cmd_C descs
   let cmd_c=
     let* _= tag_c in
-    let* points= sepStartBy1 (option spaces) float6 in
+    let* points= sepStartBy1 number_sep float6 in
     let descs= points |> List.map (fun (p1, p2, p3, p4, p5, p6)->
       { ctrl1={x=p1; y=p2};
         ctrl2={x=p3; y=p4};
@@ -696,7 +696,7 @@ module Parser = struct
     return @@ Cmd_c descs
   let cmd_S=
     let* _= tag_S in
-    let* points= sepStartBy1 (option spaces) float4 in
+    let* points= sepStartBy1 number_sep float4 in
     let descs= points |> List.map (fun (p1, p2, p3, p4)->
       { ctrl2={x=p1; y=p2};
         end'={x=p3; y=p4};
@@ -705,7 +705,7 @@ module Parser = struct
     return @@ Cmd_S descs
   let cmd_s=
     let* _= tag_s in
-    let* points= sepStartBy1 (option spaces) float4 in
+    let* points= sepStartBy1 number_sep float4 in
     let descs= points |> List.map (fun (p1, p2, p3, p4)->
       { ctrl2={x=p1; y=p2};
         end'={x=p3; y=p4};
@@ -716,7 +716,7 @@ module Parser = struct
 
   let cmd_Q=
     let* _= tag_Q in
-    let* points= sepStartBy1 (option spaces) float4 in
+    let* points= sepStartBy1 number_sep float4 in
     let descs= points |> List.map (fun (p1, p2, p3, p4)->
       {
         ctrl= {x=p1; y=p2};
@@ -726,7 +726,7 @@ module Parser = struct
     return @@ Cmd_Q descs
   let cmd_q=
     let* _= tag_q in
-    let* points= sepStartBy1 (option spaces) float4 in
+    let* points= sepStartBy1 number_sep float4 in
     let descs= points |> List.map (fun (p1, p2, p3, p4)->
       { ctrl={x=p1; y=p2};
         end'={x=p3; y=p4};
@@ -735,21 +735,21 @@ module Parser = struct
     return @@ Cmd_q descs
   let cmd_T=
     let* _= tag_T in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_T points
   let cmd_t=
     let* _= tag_t in
-    let* points= sepStartBy1 (option spaces) point in
+    let* points= sepStartBy1 number_sep point in
     return @@ Cmd_t points
 
   let cmd_A=
     let* _= tag_A in
-    let* descs= sepStartBy1 (option spaces) arc_desc in
+    let* descs= sepStartBy1 number_sep arc_desc in
     return @@ Cmd_A descs
 
   let cmd_a=
     let* _= tag_a in
-    let* descs= sepStartBy1 (option spaces) arc_desc in
+    let* descs= sepStartBy1 number_sep arc_desc in
     return @@ Cmd_a descs
 
   let cmd_Z=let* _= tag_Z in return Cmd_Z
