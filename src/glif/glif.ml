@@ -494,16 +494,22 @@ let glif_string_of_t ?(indent=0) glif=
     in
     sprintf "%s<outline>\n%s\n%s</outline>" indent_1 elements indent_1
   in
+  let unicode_repr=
+    match glif.unicodes with
+    | []-> ""
+    | _->
+      "\n" ^
+      glif_string_of_unicodes ~indent:(indent+step*1) glif.unicodes
+  in
   sprintf
 "%s<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 %s<glyph name=\"%s\" format=\"%d\" formatMinor=\"%d\">
-%s<advance width=\"%s\" height=\"%s\" />
-%s
+%s<advance width=\"%s\" height=\"%s\" />%s
 %s
 %s</glyph>"
     indent_0
     indent_0 glif.name glif.format glif.formatMinor
     indent_1 (string_of_float glif.advance.width) (string_of_float glif.advance.height)
-    (glif_string_of_unicodes ~indent:(indent+step*1) glif.unicodes)
+    unicode_repr
     outline
     indent_0
