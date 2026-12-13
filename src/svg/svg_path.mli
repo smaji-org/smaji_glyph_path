@@ -106,10 +106,15 @@ type t = sub list
 (** By svg standard, an svg path is a collection of sub paths. *)
 
 val get_start : ?prev:point -> t -> point
-(** Get the start point of an svg path. *)
+(** Get the start point of an svg path.
+  [prev] is the end point of the preceding path (the start point of the first
+  sub path is relative to it when the sub path starts with [Cmd_m]); it
+  defaults to [Point.zero]. *)
 
 val sub_get_start : ?prev:point -> sub -> point
-(** Get the start point of an svg sub path. *)
+(** Get the start point of an svg sub path.
+  [prev] is the end point of the preceding sub path; it defaults to
+  [Point.zero]. *)
 
 (** {2 Frame and frame arithmetic } *)
 
@@ -235,7 +240,15 @@ sig
 end
 
 val of_string : string -> t option
-(** Parse the d attribute and return the path *)
+(** Parse the d attribute and return the path.
+
+  The input is split into sub paths at every [M] / [m]; commands following a
+  [Z] / [z] start a new sub path whose start point is threaded from the
+  preceding sub path (see {!to_paths}).
+
+  Returns [None] if the data is malformed (e.g. a truncated command, trailing
+  garbage, or a path that does not start with [M] / [m]), or if the whole
+  input is not consumed (trailing whitespace is allowed). *)
 
 val sub_of_path : Path.t -> sub
 (** Convert [Path.t] to [sub] command. Note, [Svg_path.t] can not be converted to Path.t directly, since [Svg_path.t] is a list of sub paths. *)
