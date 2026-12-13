@@ -182,16 +182,72 @@ let frame_to_string frame=
 let frame_of_points points=
   List.fold_left (Fun.flip frame_update) frame_dummy points
 
+(* Exact bounding boxes of bezier curves. Instead of sampling the curve, the extrema of each axis are found by solving the (linear or quadratic) equation of the curve derivative, so the resulting frame is exact. *)
+
+(* real roots of a t^2 + b t + c = 0 lying in [0, 1] *)
+let roots_in_unit a b c=
+  let keep t= if t >= 0. && t <= 1. then [t] else [] in
+  if a = 0. then
+    if b = 0. then [] else keep ( -. c /. b)
+  else
+    let disc= b *. b -. 4. *. a *. c in
+    if disc < 0. then [] else
+    let sq= Float.sqrt disc in
+    keep (( -. b +. sq) /. (2. *. a))
+    @ keep (( -. b -. sq) /. (2. *. a))
+
+(* interior extrema of the quadratic bezier p -> c -> e: the derivative is, per axis, (1 - t) A + t B with A = c - p and B = e - c, which vanishes at t = A / (A - B) *)
+let quadratic_extrema (p:point) (c:point) (e:point)=
+  let open Point in
+  let ts_of_axis a b=
+    if a = b then [] else
+    let t= a /. (a -. b) in
+    if t >= 0. && t <= 1. then [t] else []
+  in
+  let ts= (ts_of_axis (c.x -. p.x) (e.x -. c.x))
+    @ (ts_of_axis (c.y -. p.y) (e.y -. c.y))
+  in
+  let at t=
+    let u= 1. -. t in
+    { x= u *. u *. p.x +. 2. *. u *. t *. c.x +. t *. t *. e.x;
+      y= u *. u *. p.y +. 2. *. u *. t *. c.y +. t *. t *. e.y }
+  in
+  List.map at ts
+
+(* interior extrema of the cubic bezier p -> c1 -> c2 -> e: the derivative is, per axis, with a = c1 - p, b = c2 - c1 and c = e - c2, (a - 2b + c) t^2 + 2(b - a) t + a = 0 *)
+let cubic_extrema (p:point) (c1:point) (c2:point) (e:point)=
+  let open Point in
+  let ts_of_axis a b c=
+    roots_in_unit (a -. 2. *. b +. c) (2. *. (b -. a)) a
+  in
+  let ts= (ts_of_axis (c1.x -. p.x) (c2.x -. c1.x) (e.x -. c2.x))
+    @ (ts_of_axis (c1.y -. p.y) (c2.y -. c1.y) (e.y -. c2.y))
+  in
+  let at t=
+    let u= 1. -. t in
+    { x= u *. u *. u *. p.x
+        +. 3. *. u *. u *. t *. c1.x
+        +. 3. *. u *. t *. t *. c2.x
+        +. t *. t *. t *. e.x;
+      y= u *. u *. u *. p.y
+        +. 3. *. u *. u *. t *. c1.y
+        +. 3. *. u *. t *. t *. c2.y
+        +. t *. t *. t *. e.y }
+  in
+  List.map at ts
+
+let quadratic_frame (p:point) (c:point) (e:point)=
+  frame_of_points (p :: e :: quadratic_extrema p c e)
+
+let cubic_frame (p:point) (c1:point) (c2:point) (e:point)=
+  frame_of_points (p :: e :: cubic_extrema p c1 c2 e)
+
 let segment_frame prev segment=
   let init= frame_dummy |> frame_update prev in
   match segment with
   | Line end'-> init |> frame_update end'
-  | Qcurve { ctrl; end' }->
-    let plots= Bezier.plot_quadratic prev ctrl end' in
-    frame_of_points plots
-  | Ccurve { ctrl1; ctrl2; end' }->
-    let plots= Bezier.plot_cubic prev ctrl1 ctrl2 end' in
-    frame_of_points plots
+  | Qcurve { ctrl; end' }-> quadratic_frame prev ctrl end'
+  | Ccurve { ctrl1; ctrl2; end' }-> cubic_frame prev ctrl1 ctrl2 end'
   | SQcurve _-> invalid_arg "SQcurve"
   | SCcurve _-> invalid_arg "SCcurve"
 
@@ -203,14 +259,12 @@ let frame path=
       let acc= acc |> frame_update prev_end |> frame_update end' in
       calc acc None end' tl
     | Qcurve { ctrl; end' } ::tl->
-      let acc= Bezier.plot_quadratic prev_end ctrl end'
-        |> frame_of_points
+      let acc= quadratic_frame prev_end ctrl end'
         |> frame_merge acc
       in
       calc acc (Some ctrl) end' tl
     | Ccurve { ctrl1; ctrl2; end' } ::tl->
-      let acc= Bezier.plot_cubic prev_end ctrl1 ctrl2 end'
-        |> frame_of_points
+      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
         |> frame_merge acc
       in
       calc acc (Some ctrl2) end' tl
@@ -220,8 +274,7 @@ let frame path=
         | Some prev_ctrl-> Point.Ops.(prev_end + prev_end - prev_ctrl)
         | None-> prev_end
       in
-      let acc= Bezier.plot_quadratic prev_end ctrl end'
-        |> frame_of_points
+      let acc= quadratic_frame prev_end ctrl end'
         |> frame_merge acc
       in
       calc acc (Some ctrl) end' tl
@@ -231,8 +284,7 @@ let frame path=
         | Some prev_ctrl-> Point.Ops.(prev_end + prev_end - prev_ctrl)
         | None-> prev_end
       in
-      let acc= Bezier.plot_cubic prev_end ctrl1 ctrl2 end'
-        |> frame_of_points
+      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
         |> frame_merge acc
       in
       calc acc (Some ctrl2) end' tl
@@ -244,12 +296,6 @@ let frame path=
   | []-> (acc, prev_end)
   | _->
     let (frame, last)= calc acc prev_ctrl prev_end path.segments in
-    let frame=
-      { frame with
-        width= frame.width;
-        height= frame.height;
-      }
-    in
     (frame, last)
 
 let frame_algo_svg path=
@@ -260,14 +306,12 @@ let frame_algo_svg path=
       let acc= acc |> frame_update prev_end |> frame_update end' in
       calc acc segment None end' tl
     | Qcurve { ctrl; end' }->
-      let acc= Bezier.plot_quadratic prev_end ctrl end'
-        |> frame_of_points
+      let acc= quadratic_frame prev_end ctrl end'
         |> frame_merge acc
       in
       calc acc segment (Some ctrl) end' tl
     | Ccurve { ctrl1; ctrl2; end' }->
-      let acc= Bezier.plot_cubic prev_end ctrl1 ctrl2 end'
-        |> frame_of_points
+      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
         |> frame_merge acc
       in
       calc acc segment (Some ctrl2) end' tl
@@ -282,8 +326,7 @@ let frame_algo_svg path=
           | _-> prev_end)
         | None-> prev_end
       in
-      let acc= Bezier.plot_quadratic prev_end ctrl end'
-        |> frame_of_points
+      let acc= quadratic_frame prev_end ctrl end'
         |> frame_merge acc
       in
       calc acc segment (Some ctrl) end' tl
@@ -298,8 +341,7 @@ let frame_algo_svg path=
           | _-> prev_end)
         | None-> prev_end
       in
-      let acc= Bezier.plot_cubic prev_end ctrl1 ctrl2 end'
-        |> frame_of_points
+      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
         |> frame_merge acc
       in
       calc acc segment (Some ctrl2) end' tl
@@ -312,12 +354,6 @@ let frame_algo_svg path=
   | []-> (acc, prev_end)
   | _->
     let (frame, last)= calc acc prev prev_ctrl prev_end path.segments in
-    let frame=
-      { frame with
-        width= frame.width;
-        height= frame.height;
-      }
-    in
     (frame, last)
 
 let frame_paths ?(algo=frame) paths=

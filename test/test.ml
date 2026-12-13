@@ -297,7 +297,7 @@ module TestSvg = struct
       |> Option.iter (fun frame-> frame
         |> Path.frame_to_string
         |> print_endline);
-    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 59.1131583054 }"]
+    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 59.113161244 }"]
 
 
   let%expect_test "get_path_frame continuous"=
@@ -306,7 +306,7 @@ module TestSvg = struct
       |> Option.iter (fun frame-> frame
         |> Path.frame_to_string
         |> print_endline);
-    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 62.244223425 }"]
+    [%expect "{ x= 1.0; y= 2.0; width= 199.0; height= 62.2448842581 }"]
 
 
   let%expect_test "get_path_frame individual_34"=
@@ -330,7 +330,7 @@ module TestSvg = struct
   let%expect_test "fit_frame_individual"=
     Svg.Adjust.viewBox_fit_frame_reset svg_individual |> Svg.to_svg_string |> print_endline;
     [%expect {|
-      <svg viewBox="0.0,0.0 199.0,59.1131583054" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0.0,0.0 199.0,59.113161244" xmlns="http://www.w3.org/2000/svg">
         <path d="
           M 0.0,0.0
           l 3.0,4.0
@@ -350,7 +350,7 @@ module TestSvg = struct
   let%expect_test "fit_frame_continuous"=
     Svg.Adjust.viewBox_fit_frame_reset svg_continuous |> Svg.to_svg_string |> print_endline;
     [%expect {|
-      <svg viewBox="0.0,0.0 199.0,62.244223425" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0.0,0.0 199.0,62.2448842581" xmlns="http://www.w3.org/2000/svg">
         <path d="
           M 0.0,0.0
           l 3.0,4.0
