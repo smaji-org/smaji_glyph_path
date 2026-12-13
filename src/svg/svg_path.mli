@@ -54,6 +54,7 @@ type command =
   | Cmd_t of s_quadratic_desc
   | Cmd_A of arc_desc
   | Cmd_a of arc_desc
+  | Cmd_Z
   | Cmd_z
 
 (** {2 Point or path command adjustment } *)
@@ -68,7 +69,7 @@ val command_adjust_scale : x:float -> y:float -> command -> command
 
 (** {2 Convert the given point or path command to string } *)
 
-(** For each type, there are two versions of converter: with or without [_svg] suffix respectively. The [_svg] version converts the given value to svg-formatted plain text, while the other version converts the given value to human readable verion. *)
+(** For each type, there are two versions of converter: with or without [_svg] suffix respectively. The [_svg] version converts the given value to svg-formatted plain text, while the other version converts the given value to human readable version. *)
 
 val point_to_string : point -> string
 
@@ -97,12 +98,20 @@ val command_to_string_svg : command -> string
 (** {2 Sub segment and path descriptions} *)
 
 type sub = command list
-(** svg sub path *)
+(** A sub path is a flat command list.
+
+  A sub must not contain a second [Cmd_M]/[Cmd_m]: [Svg_path.of_string] splits the input at every M/m, so parsed values always satisfy this, but hand-built values may not -- [sub_to_path], [sub_to_path_end], [sub_frame] and [to_paths] raise [Invalid_argument] otherwise. *)
 
 type t = sub list
-(** By svg stanard, an svg path is a collection of sub paths. *)
+(** By svg standard, an svg path is a collection of sub paths. *)
 
-(** {2 Frame and frame arithemetic } *)
+val get_start : ?prev:point -> t -> point
+(** Get the start point of an svg path. *)
+
+val sub_get_start : ?prev:point -> sub -> point
+(** Get the start point of an svg sub path. *)
+
+(** {2 Frame and frame arithmetic } *)
 
 val sub_frame : ?prev:point -> sub -> Path.frame * point
 (** Calculate the best fit frame and the endpoint of the [sub]. *)
@@ -232,7 +241,11 @@ val sub_of_path : Path.t -> sub
 (** Convert [Path.t] to [sub] command. Note, [Svg_path.t] can not be converted to Path.t directly, since [Svg_path.t] is a list of sub paths. *)
 
 val sub_to_path : ?prev:point -> sub -> Path.t
-(** Convert [sub] command to [Path.t]. this function will straighten elliptical arc since its not used in glyph path so it is not supported. *)
+(** Convert [sub] command to [Path.t].
+  - this function straightens elliptical arc since its not used in glyph path so it is not supported.
+  - raises [Invalid_argument] if [sub] contains a second [Cmd_M]/[Cmd_m].
+  - raises [Invalid_argument] if there are subsequence command after Z/z.
+  *)
 
 val to_paths : ?prev:point -> t -> Path.t list
 (** Convert [t], i.e. [sub list], to [Path.t list]. *)

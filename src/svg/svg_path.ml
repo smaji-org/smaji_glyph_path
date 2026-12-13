@@ -63,6 +63,7 @@ type command=
   | Cmd_A of arc_desc
   | Cmd_a of arc_desc
 
+  | Cmd_Z
   | Cmd_z
 
 let point_translate ?(dx=0.) ?(dy=0.) p=
@@ -103,6 +104,7 @@ let command_adjust_position ~dx ~dy cmd=
 
   | Cmd_A desc-> Cmd_A { desc with end'= adj_p desc.end' }
   | Cmd_a _ as a-> a
+  | Cmd_Z as z-> z
   | Cmd_z as z-> z
 
 let command_adjust_scale ~x ~y cmd=
@@ -157,6 +159,7 @@ let command_adjust_scale ~x ~y cmd=
       ry= desc.ry *. y;
       end'= scale_p desc.end';
     }
+  | Cmd_Z as z-> z
   | Cmd_z as z-> z
 
 open Printf
@@ -248,6 +251,7 @@ let command_to_string= function
 
   | Cmd_A arc_desc-> arc_desc |> arc_desc_to_string |> sprintf "A %s"
   | Cmd_a arc_desc-> arc_desc |> arc_desc_to_string |> sprintf "a %s"
+  | Cmd_Z -> "Z"
   | Cmd_z -> "z"
 
 
@@ -273,6 +277,7 @@ let command_to_string_svg= function
 
   | Cmd_A arc_desc-> arc_desc |> arc_desc_to_string_svg |> sprintf "A %s"
   | Cmd_a arc_desc-> arc_desc |> arc_desc_to_string_svg |> sprintf "a %s"
+  | Cmd_Z -> "Z"
   | Cmd_z -> "z"
 
 
@@ -291,26 +296,31 @@ let sub_of_path (path:Path.t)=
   in
   start::segments
 
-let get_start ?(prev=Point.zero) sub=
+let sub_get_start_trim ?(prev=Point.zero) (sub:sub)=
   match sub with
-  | Cmd_M point::_ -> point
-  | Cmd_m point::_ -> Point.Ops.(prev + point)
+  | Cmd_M point::tl -> point, tl
+  | Cmd_m point::tl -> Point.Ops.(prev + point), tl
+  | _ -> prev, sub
+
+let sub_get_start ?(prev=Point.zero) (sub:sub)=
+  let (start, _tl)= sub_get_start_trim ~prev sub in
+  start
+
+let get_start ?(prev=Point.zero) (t:t)=
+  match t with
+  | sub::_-> sub_get_start ~prev sub
   | _ -> prev
 
-
 let sub_to_path_end ?(prev=Point.zero) sub=
-  let start= get_start ~prev sub in
+  let start, sub= sub_get_start_trim ~prev sub in
   let rec to_path prev segments=
     let open Point in
     let open Ops in
     match segments with
     | []-> [], prev
-    | Cmd_M _ :: tl->
-      let ps, last= to_path start tl in
-      ps, last
-    | Cmd_m _ :: tl->
-      let ps, last= to_path start tl in
-      ps, last
+    | Cmd_M _ :: _
+    | Cmd_m _ :: _->
+      invalid_arg "malformed sub, a sub must not contain a second M/m"
     | Cmd_L point :: tl->
       let ps, last= to_path point tl in
       Path.Line point :: ps, last
@@ -376,8 +386,10 @@ let sub_to_path_end ?(prev=Point.zero) sub=
       let end'= arc_desc.end' + prev in
       let ps, last= to_path end' tl in
       Path.Line end':: ps, last
-    | Cmd_z :: _->
+    | [Cmd_z] | [Cmd_Z]->
       [Path.Line start], start
+    | Cmd_Z :: _ | Cmd_z :: _->
+      invalid_arg "Z/z must be the last command"
   in
   let segments, next= sub |> to_path start in
   Path.{ start; segments }, next
@@ -848,85 +860,35 @@ let sub_of_parser_commands (commands:Parser.command list)=
           Cmd_a desc :: commands, remaining
         | []-> of_parser_commands tl)
 
-      | Cmd_Z | Cmd_z-> [Cmd_z] , tl
+      | Cmd_Z-> [Cmd_Z] , tl
+      | Cmd_z-> [Cmd_z] , tl
   in
-  try
-    match commands with
-    | Cmd_M(point::points) :: tl->
-      let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
-      Cmd_M point::segments, remaining
-    | Cmd_m(point::points) :: tl->
-      let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
-      Cmd_m point::segments, remaining
+  match commands with
+  | Cmd_M(point::points) :: tl->
+    let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
+    Cmd_M point::segments, remaining
+  | Cmd_m(point::points) :: tl->
+    let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
+    Cmd_m point::segments, remaining
+  | _ -> of_parser_commands commands
 
-    | Cmd_L(point::points) :: tl->
-      let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
-      Cmd_L point::segments, remaining
-    | Cmd_l(point::points) :: tl->
-      let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
-      Cmd_l point::segments, remaining
-    | Cmd_H(float::floats) :: tl->
-      let (segments, remaining)= of_parser_commands ((Cmd_H floats)::tl) in
-      Cmd_H float::segments, remaining
-    | Cmd_h(float::floats) :: tl->
-      let segments, remaining= of_parser_commands (Cmd_h floats :: tl) in
-      Cmd_h float::segments, remaining
-    | Cmd_V (float::floats)::tl->
-      let segments, remaining= of_parser_commands (Cmd_V floats :: tl) in
-      Cmd_V float :: segments, remaining
-    | Cmd_v (float::floats)::tl->
-      let segments, remaining= of_parser_commands (Cmd_v floats :: tl) in
-      Cmd_v float :: segments, remaining
-
-    | Cmd_C (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_C descs :: tl) in
-      Cmd_C desc :: segments, remaining
-    | Cmd_c (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_c descs :: tl) in
-      Cmd_c desc :: segments, remaining
-    | Cmd_S (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_S descs :: tl) in
-      Cmd_S desc :: segments, remaining
-    | Cmd_s (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_s descs :: tl) in
-      Cmd_s desc :: segments, remaining
-
-    | Cmd_Q (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_Q descs :: tl) in
-      Cmd_Q desc :: segments, remaining
-    | Cmd_q (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_q descs :: tl) in
-      Cmd_q desc :: segments, remaining
-    | Cmd_T (point::points)::tl->
-      let segments, remaining= of_parser_commands (Cmd_T points :: tl) in
-      Cmd_T { end'= point } :: segments, remaining
-    | Cmd_t (point::points)::tl->
-      let segments, remaining= of_parser_commands (Cmd_t points :: tl) in
-      Cmd_t { end'= point } :: segments, remaining
-
-    | Cmd_A (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_A descs :: tl) in
-      Cmd_A desc :: segments, remaining
-    | Cmd_a (desc::descs)::tl->
-      let segments, remaining= of_parser_commands (Cmd_a descs :: tl) in
-      Cmd_a desc :: segments, remaining
-
-    | Cmd_Z::tl-> [Cmd_z], tl
-    | Cmd_z::tl -> [Cmd_z] , tl
-    | _-> invalid_arg "malformed svg command"
-  with _-> [], commands
-
-let rec of_parser_commands (commands:Parser.command list)=
-  match sub_of_parser_commands commands with
-  | [], remaining-> [], remaining
-  | cmd, remaining->
-    let cmds, remaining= of_parser_commands remaining in
-    (cmd::cmds), remaining
+let of_parser_commands (commands:Parser.command list)=
+  let rec of_parser_commands commands=
+    match sub_of_parser_commands commands with
+    | [], remaining-> [], remaining
+    | cmd, remaining->
+      let cmds, remaining= of_parser_commands remaining in
+      (cmd::cmds), remaining
+  in
+  match commands with
+  | []-> [], []
+  | Cmd_M _ :: _ | Cmd_m _ :: _ -> of_parser_commands commands
+  | _-> invalid_arg "malformed path, a path must start with M/m"
 
 let of_string str=
   match Utils.MiniParsec.parse_string Parser.path str with
   | Ok (commands, _)->
-    let t, _= of_parser_commands commands in
-    Some t
+    (try let t, _= of_parser_commands commands in Some t
+    with Invalid_argument _-> None)
   | Error _-> None
 
