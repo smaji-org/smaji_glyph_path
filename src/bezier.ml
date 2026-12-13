@@ -47,7 +47,11 @@ let lerp list s=
 let plot2 ?s p0 p1 p2=
   let s=
     match s with
-    | Some s-> s
+    | Some s->
+      if s < 1 then
+        invalid_arg "step must be at greater than or equal to 1"
+      else
+        s
     | None-> [p0; p1; p2] |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
@@ -60,7 +64,11 @@ let plot_quadratic= plot2
 let plot3 ?s p0 p1 p2 p3=
   let s=
     match s with
-    | Some s-> s
+    | Some s->
+      if s < 1 then
+        invalid_arg "step must be at greater than or equal to 1"
+      else
+        s
     | None-> [p0; p1; p2; p3] |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
@@ -73,7 +81,11 @@ let plot_cubic= plot3
 let plot ?s points=
   let s=
     match s with
-    | Some s-> s
+    | Some s->
+      if s < 1 then
+        invalid_arg "step must be at greater than or equal to 1"
+      else
+        s
     | None-> points |> Point.length |> Int.of_float |> max 32
   in
   List.init (s+1)
