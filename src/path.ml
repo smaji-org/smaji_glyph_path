@@ -41,10 +41,7 @@ type frame = {
   width: Point.cell; height: Point.cell;
 }
 
-let frame_dummy= {
-  x= Float.infinity; y= Float.infinity;
-  width= Float.neg_infinity; height= Float.neg_infinity;
-}
+let zero_frame (p:point)= { x= p.x; y= p.y; width= 0.; height= 0. }
 
 let segment_to_string  ?(indent=0) segment=
   let open Printf in
@@ -113,64 +110,32 @@ let scale ~r t=
     |> List.map (segment_scale ~r) in
   { start; segments }
 
+let frame_update_f (point:point) (frame:frame)=
+  let x= min point.x frame.x
+  and y= min point.y frame.y
+  and max_x= max point.x (frame.x +. frame.width)
+  and max_y= max point.y (frame.y +. frame.height)
+  in
+  { x; y; width= max_x -. x; height= max_y -. y }
+
+let frame_merge_f (f1:frame) (f2:frame)=
+  let x= min f1.x f2.x
+  and y= min f1.y f2.y
+  and max_x= max (f1.x+.f1.width) (f2.x+.f2.width)
+  and max_y= max (f1.y+.f1.height) (f2.y+.f2.height)
+  in
+  { x; y; width= max_x -. x; height= max_y -. y }
+
 let frame_update (point:point) frame=
-  if frame = frame_dummy then
-    {x= point.x; y= point.y; width= 0.; height= 0.}
-  else
-  let x=
-    if point.x = neg_infinity then
-      neg_infinity
-    else
-      min point.x frame.x
-  and y=
-    if point.y = neg_infinity then
-      neg_infinity
-    else
-      min point.y frame.y
-  in
-  let max_x=
-    if frame.width = infinity then
-      infinity
-    else
-      max point.x (frame.x +. frame.width)
-  and max_y=
-    if frame.height = infinity then
-      infinity
-    else
-      max point.y (frame.y +. frame.height)
-  in
-  let width=
-    if x = max_x then
-      0.
-    else
-      max_x -. x
-  and height=
-    if y = max_y then
-      0.
-    else
-      max_y -. y
-  in
-  { x; y; width; height }
+  match frame with
+  | None-> Some (zero_frame point)
+  | Some frame-> Some (frame_update_f point frame)
 
 let frame_merge f1 f2=
-  if f1 = frame_dummy then f2
-  else if f2 = frame_dummy then f1
-  else
-  let x= min f1.x f2.x
-  and y= min f1.y f2.y in
-  let max_x=
-    if f1.width = infinity || f2.width = infinity then
-      infinity
-    else
-      max (f1.x+.f1.width) (f2.x+.f2.width)
-  and max_y=
-    if f1.height = infinity || f2.height = infinity then
-      infinity
-    else
-      max (f1.y+.f1.height) (f2.y+.f2.height) in
-  let width= max_x -. x
-  and height= max_y -. y in
-  { x; y; width; height }
+  match f1, f2 with
+  | Some f1, Some f2-> Some (frame_merge_f f1 f2)
+  | f1, None-> f1
+  | None, f2-> f2
 
 let frame_to_string frame=
   Printf.sprintf "{ x= %s; y= %s; width= %s; height= %s }"
@@ -178,9 +143,6 @@ let frame_to_string frame=
     (string_of_float frame.y)
     (string_of_float frame.width)
     (string_of_float frame.height)
-
-let frame_of_points points=
-  List.fold_left (Fun.flip frame_update) frame_dummy points
 
 (* Exact bounding boxes of bezier curves. Instead of sampling the curve, the extrema of each axis are found by solving the (linear or quadratic) equation of the curve derivative, so the resulting frame is exact. *)
 
@@ -236,16 +198,18 @@ let cubic_extrema (p:point) (c1:point) (c2:point) (e:point)=
   in
   List.map at ts
 
+(* the point lists always contain the two endpoints, hence never empty *)
 let quadratic_frame (p:point) (c:point) (e:point)=
-  frame_of_points (p :: e :: quadratic_extrema p c e)
+  List.fold_left (fun acc pt-> frame_update_f pt acc)
+    (zero_frame p) (e :: quadratic_extrema p c e)
 
 let cubic_frame (p:point) (c1:point) (c2:point) (e:point)=
-  frame_of_points (p :: e :: cubic_extrema p c1 c2 e)
+  List.fold_left (fun acc pt-> frame_update_f pt acc)
+    (zero_frame p) (e :: cubic_extrema p c1 c2 e)
 
 let segment_frame prev segment=
-  let init= frame_dummy |> frame_update prev in
   match segment with
-  | Line end'-> init |> frame_update end'
+  | Line end'-> frame_update_f end' (zero_frame prev)
   | Qcurve { ctrl; end' }-> quadratic_frame prev ctrl end'
   | Ccurve { ctrl1; ctrl2; end' }-> cubic_frame prev ctrl1 ctrl2 end'
   | SQcurve _-> invalid_arg "SQcurve"
@@ -256,16 +220,16 @@ let frame path=
     match segments with
     | []-> (acc, prev_end)
     | Line end' ::tl->
-      let acc= acc |> frame_update prev_end |> frame_update end' in
+      let acc= acc |> frame_update_f prev_end |> frame_update_f end' in
       calc acc None end' tl
     | Qcurve { ctrl; end' } ::tl->
       let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc (Some ctrl) end' tl
     | Ccurve { ctrl1; ctrl2; end' } ::tl->
       let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc (Some ctrl2) end' tl
     | SQcurve end' ::tl->
@@ -275,7 +239,7 @@ let frame path=
         | None-> prev_end
       in
       let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc (Some ctrl) end' tl
     | SCcurve { ctrl=ctrl2; end' } ::tl->
@@ -285,7 +249,7 @@ let frame path=
         | None-> prev_end
       in
       let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc (Some ctrl2) end' tl
   in
@@ -303,16 +267,16 @@ let frame_algo_svg path=
     match segments with | []-> (acc, prev_end) | segment::tl->
     match segment with
     | Line end'->
-      let acc= acc |> frame_update prev_end |> frame_update end' in
+      let acc= acc |> frame_update_f prev_end |> frame_update_f end' in
       calc acc segment None end' tl
     | Qcurve { ctrl; end' }->
       let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc segment (Some ctrl) end' tl
     | Ccurve { ctrl1; ctrl2; end' }->
       let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc segment (Some ctrl2) end' tl
     | SQcurve end'->
@@ -327,7 +291,7 @@ let frame_algo_svg path=
         | None-> prev_end
       in
       let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc segment (Some ctrl) end' tl
     | SCcurve { ctrl=ctrl2; end' }->
@@ -342,7 +306,7 @@ let frame_algo_svg path=
         | None-> prev_end
       in
       let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge acc
+        |> frame_merge_f acc
       in
       calc acc segment (Some ctrl2) end' tl
   in
@@ -360,11 +324,15 @@ let frame_paths ?(algo=frame) paths=
   let frames= paths |> List.map (fun path->
     let (frame,_)= algo path in frame)
   in
-  List.fold_left frame_merge frame_dummy frames
+  match frames with
+  | []-> None
+  | hd::tl-> Some (List.fold_left frame_merge_f hd tl)
 
 let fit_frame ?(algo=frame) ~target paths=
   let frame_paths= frame_paths ~algo in
-  let paths_frame= frame_paths paths in
+  match frame_paths paths with
+  | None-> []
+  | Some paths_frame->
   let size_paths=
     Point.{
       x= paths_frame.width;
@@ -390,15 +358,17 @@ let fit_frame ?(algo=frame) ~target paths=
   in
   let ratio= safe_div size_target size_paths in
   let paths_current= List.map (scale ~r:ratio) paths in
-  let paths_current_frame= frame_paths paths_current in
   let delta=
-    let open Point in
-    let open Ops in
-    let pos_paths= {
-      x= paths_current_frame.x;
-      y= paths_current_frame.y;
-    } in
-    pos_target - pos_paths
+    match frame_paths paths_current with
+    | None-> Point.zero
+    | Some paths_current_frame->
+      let open Point in
+      let open Ops in
+      let pos_paths= {
+        x= paths_current_frame.x;
+        y= paths_current_frame.y;
+      } in
+      pos_target - pos_paths
   in
   let paths_current= List.map (translate ~d:delta) paths_current in
   paths_current

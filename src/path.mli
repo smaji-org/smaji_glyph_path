@@ -36,11 +36,11 @@ type frame = {
   width: Point.cell; height: Point.cell;
 }
 
-val frame_update : point -> frame -> frame
-(** [frame_update point frame] is a minimum frame contains both [point] and [frame] *)
+val frame_update : point -> frame option -> frame option
+(** [frame_update point frame] is a minimum frame contains both [point] and [frame]. [None] stands for the empty frame and is initialized to the zero frame at [point]. *)
 
-val frame_merge : frame -> frame -> frame
-(** [frame_merge frame1 frame2] is a minimum frame contains both [frame1] and [frame2] *)
+val frame_merge : frame option -> frame option -> frame option
+(** [frame_merge frame1 frame2] is a minimum frame contains both [frame1] and [frame2]. If one of them is [None], the other is returned. *)
 
 val frame_to_string : frame -> string
 (** [to_string frame] is the written representation of [frame] *)
@@ -56,8 +56,6 @@ val is_open : t -> bool
 
 val segment_frame : point -> segment -> frame
 (** Calculate the best fit frame from the given start point and segment *)
-
-val frame_dummy : frame
 
 val frame : t -> frame * point
 (** Calculate the best fit frame and the endpoint of the path.
@@ -89,6 +87,7 @@ val scale : r:Point.t -> t -> t
 
 val fit_frame : ?algo:(t -> frame * point) -> target:frame -> t list -> t list
   (** Scale and translate the paths so that the whole of them as a combined shape will fit the [target] frame.
+  An empty [paths] returns an empty list.
   Available algorithms are:
   - {!frame}
   - {!frame_algo_svg}

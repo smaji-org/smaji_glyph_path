@@ -416,22 +416,19 @@ let frame t=
     let frame, prev= sub_frame hd in
     let frame, _=
       ListLabels.fold_left tl
-        ~init:(frame, prev)
+        ~init:(Some frame, prev)
         ~f:(fun (frame, prev) path->
           let (frame_new, prev)= sub_frame ~prev path in
-          (Path.frame_merge frame frame_new, prev)
+          (Path.frame_merge frame (Some frame_new), prev)
           )
-    in Some frame
+    in frame
 
 let paths_frame paths=
   ListLabels.fold_left paths
     ~init:None
     ~f:(fun acc path->
       match frame path with
-      | Some frame->
-        (match acc with
-        | Some acc-> Some (Path.frame_merge acc frame)
-        | None-> Some frame)
+      | Some frame-> Path.frame_merge acc (Some frame)
       | None-> acc)
 
 (** {2 Module Adjust } *)
