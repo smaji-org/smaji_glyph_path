@@ -66,58 +66,55 @@ module Adjust = struct
       { t with viewBox } |> viewBox_reset
 
   let scale ~x ~y svg=
-    let viewBox= svg.viewBox
-    and paths= svg.paths in
-    let (*viewBox= { viewBox with
-      width= viewBox.width *. x;
-      height= viewBox.height *. y;
-      }
-    and*) paths= List.map (Svg_path.Adjust.scale ~x ~y) paths in
-    { viewBox; paths }
+    (* only the content is scaled, the viewBox is not affected *)
+    let paths= List.map (Svg_path.Adjust.scale ~x ~y) svg.paths in
+    { svg with paths }
 
   let translate ~dx ~dy svg=
     let paths= List.map (Svg_path.Adjust.translate ~dx ~dy) svg.paths in
     { svg with paths }
 end
 
+(* [of_xml_nodes_exn nodes] converts the xml nodes into an svg value.
+  It raises an exception ([Not_found], [Ezxmlm.Tag_not_found], [Invalid_argument],
+  [Failure] etc.) if the nodes do not represent a legal svg document. *)
 let of_xml_nodes_exn nodes=
   let open Utils in
-  let get_paths nodes=
-    Ezxmlm.members_with_attr "path" nodes
-  in
   let attrs, svg= nodes |> Ezxmlm.member_with_attr "svg" in
-  let viewBox= Ezxmlm.get_attr "viewBox" attrs |> ViewBox.of_string |> Option.get in
+  let viewBox=
+    match ViewBox.of_string (Ezxmlm.get_attr "viewBox" attrs) with
+    | Some viewBox-> viewBox
+    | None-> invalid_arg "illegal viewBox attribute"
+  in
   let paths=
     let container= match xml_member_opt "g" svg with
       | Some g-> g
       | None-> svg
     in
     container
-      |> get_paths
+      |> Ezxmlm.members_with_attr "path"
       |> List.map (fun (attrs, _)->
         Ezxmlm.get_attr "d" attrs)
-      |> List.filter_map Svg_path.of_string
+      |> List.map (fun d->
+        match Svg_path.of_string d with
+        | Some path-> path
+        | None-> invalid_arg "illegal path d attribute")
   in
-  Some {viewBox; paths}
-
-let of_xml_nodes nodes=
-  try of_xml_nodes_exn nodes
-  with _-> None
+  {viewBox; paths}
 
 let of_string str=
-  try
+  protect (fun ()->
     let _dtd, nodes= Ezxmlm.from_string str in
-    of_xml_nodes nodes
-  with _-> None
+    of_xml_nodes_exn nodes)
 
+(* [load_file_exn path] reads and parses the svg file at [path],
+  raising [Invalid_argument] if the file is not a legal svg file. *)
 let load_file_exn path=
+  protect_exn ~msg:"illegal svg file" @@ fun ()->
   in_channel_with_open_text path @@ fun chan->
   let _dtd, nodes= Ezxmlm.from_channel chan in
-  match of_xml_nodes nodes with
-  | Some svg-> svg
-  | None-> invalid_arg "illegal svg file"
+  of_xml_nodes_exn nodes
 
 let load_file path=
-  try Some (load_file_exn path)
-  with _-> None
+  protect (fun ()-> load_file_exn path)
 

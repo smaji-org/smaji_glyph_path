@@ -235,13 +235,12 @@ let of_xml_nodes nodes=
   }
 
 let of_string_exn string=
-  try
-    let _dtd, nodes= Ezxmlm.from_string string in
-    of_xml_nodes nodes
-  with _-> invalid_arg "not a valid GLIF file"
+  protect_exn ~msg:"not a valid GLIF file" @@ fun ()->
+  let _dtd, nodes= Ezxmlm.from_string string in
+  of_xml_nodes nodes
 
 let of_string string=
-  try Some (of_string_exn string) with _-> None
+  protect (fun ()-> of_string_exn string)
 
 let _load_file path=
   in_channel_with_open_text path @@ fun chan->
@@ -249,10 +248,10 @@ let _load_file path=
   of_xml_nodes nodes
 
 let load_file_exn path=
-  try _load_file path with _-> invalid_arg "not a valid GLIF file"
+  protect_exn ~msg:"not a valid GLIF file" (fun ()-> _load_file path)
 
 let load_file path=
-  try Some (_load_file path) with _-> None
+  protect (fun ()-> _load_file path)
 
 type ('a, 'b) either=
   | Left of 'a

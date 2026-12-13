@@ -14,7 +14,7 @@ open Result
 let string_ends_with= string_ends_with
 
 let xml_attr_opt name attrs=
-  try Some (Ezxmlm.get_attr name attrs) with _-> None
+  try Some (Ezxmlm.get_attr name attrs) with Not_found -> None
 
 let xml_member_opt name nodes=
   try
@@ -23,6 +23,18 @@ let xml_member_opt name nodes=
     Ezxmlm.Tag_not_found _-> None
 
 let int_of_hex str= int_of_string ("0x" ^ str)
+
+let is_data_error= function
+  | Invalid_argument _ | Failure _ | Not_found | End_of_file | Sys_error _ | Ezxmlm.Tag_not_found _-> true
+  | _-> false
+
+let protect f=
+  try Some (f ()) with
+  | exc when is_data_error exc-> None
+
+let protect_exn ~msg f=
+  try f () with
+  | exc when is_data_error exc-> invalid_arg msg
 
 module MiniParsec = struct
   open Printf

@@ -884,8 +884,13 @@ let of_parser_commands (commands:Parser.command list)=
 
 let of_string str=
   match Utils.MiniParsec.parse_string Parser.path str with
-  | Ok (commands, _)->
-    (try let t, _= of_parser_commands commands in Some t
-    with Invalid_argument _-> None)
+  | Ok (commands, state)->
+    (* the whole input must be consumed, up to trailing whitespace,
+     * otherwise the path data is malformed and [None] is returned *)
+    (match Utils.MiniParsec.(Parser.spaces >> eof) state with
+    | Ok _->
+      (try let t, _= of_parser_commands commands in Some t
+      with Invalid_argument _-> None)
+    | Error _-> None)
   | Error _-> None
 
