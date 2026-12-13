@@ -215,110 +215,79 @@ let segment_frame prev segment=
   | SQcurve _-> invalid_arg "SQcurve"
   | SCcurve _-> invalid_arg "SCcurve"
 
-let frame path=
-  let rec calc acc prev_ctrl prev_end segments=
+(*
+  The implicit control point of a [SQcurve]/[SCcurve] segment is computed as the reflection of the previous segment's control point. [Always] reflects unconditionally; [SameDegree] reflects only if the previous segment is a curve of the same degree ([Qcurve]/[SQcurve] for a [SQcurve], [Ccurve]/[SCcurve] for a [SCcurve]), which is the algorithm used in SVG image processing.
+  *)
+type reflect_policy=
+  | Always
+  | SameDegree
+
+let reflected_ctrl policy prev_ctrl prev_end same_degree=
+  let reflect=
+    match policy with
+    | Always-> true
+    | SameDegree-> same_degree
+  in
+  match prev_ctrl with
+  | Some prev_ctrl when reflect->
+    Point.Ops.(prev_end + prev_end - prev_ctrl)
+  | _-> prev_end
+
+let frame_with (policy:reflect_policy) path=
+  let rec calc acc prev_ctrl prev_seg prev_end segments=
     match segments with
     | []-> (acc, prev_end)
-    | Line end' ::tl->
-      let acc= acc |> frame_update_f prev_end |> frame_update_f end' in
-      calc acc None end' tl
-    | Qcurve { ctrl; end' } ::tl->
-      let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge_f acc
-      in
-      calc acc (Some ctrl) end' tl
-    | Ccurve { ctrl1; ctrl2; end' } ::tl->
-      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge_f acc
-      in
-      calc acc (Some ctrl2) end' tl
-    | SQcurve end' ::tl->
-      let ctrl=
-        match prev_ctrl with
-        | Some prev_ctrl-> Point.Ops.(prev_end + prev_end - prev_ctrl)
-        | None-> prev_end
-      in
-      let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge_f acc
-      in
-      calc acc (Some ctrl) end' tl
-    | SCcurve { ctrl=ctrl2; end' } ::tl->
-      let ctrl1=
-        match prev_ctrl with
-        | Some prev_ctrl-> Point.Ops.(prev_end + prev_end - prev_ctrl)
-        | None-> prev_end
-      in
-      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge_f acc
-      in
-      calc acc (Some ctrl2) end' tl
+    | segment::tl->
+      match segment with
+      | Line end'->
+        let acc= acc |> frame_update_f prev_end |> frame_update_f end' in
+        calc acc None segment end' tl
+      | Qcurve { ctrl; end' }->
+        let acc= quadratic_frame prev_end ctrl end'
+          |> frame_merge_f acc
+        in
+        calc acc (Some ctrl) segment end' tl
+      | Ccurve { ctrl1; ctrl2; end' }->
+        let acc= cubic_frame prev_end ctrl1 ctrl2 end'
+          |> frame_merge_f acc
+        in
+        calc acc (Some ctrl2) segment end' tl
+      | SQcurve end'->
+        let same_degree=
+          match prev_seg with
+          | Qcurve _ | SQcurve _-> true
+          | _-> false
+        in
+        let ctrl= reflected_ctrl policy prev_ctrl prev_end same_degree in
+        let acc= quadratic_frame prev_end ctrl end'
+          |> frame_merge_f acc
+        in
+        calc acc (Some ctrl) segment end' tl
+      | SCcurve { ctrl=ctrl2; end' }->
+        let same_degree=
+          match prev_seg with
+          | Ccurve _ | SCcurve _-> true
+          | _-> false
+        in
+        let ctrl1= reflected_ctrl policy prev_ctrl prev_end same_degree in
+        let acc= cubic_frame prev_end ctrl1 ctrl2 end'
+          |> frame_merge_f acc
+        in
+        calc acc (Some ctrl2) segment end' tl
   in
-  let acc= { x= path.start.x; y= path.start.y; width= 0.; height= 0. }
-  and prev_end= path.start
-  and prev_ctrl= None in
+  let acc= zero_frame path.start
+  and prev_ctrl= None
+  and prev_seg= Line {x= infinity; y= infinity}
+  and prev_end= path.start in
   match path.segments with
   | []-> (acc, prev_end)
   | _->
-    let (frame, last)= calc acc prev_ctrl prev_end path.segments in
+    let (frame, last)= calc acc prev_ctrl prev_seg prev_end path.segments in
     (frame, last)
 
-let frame_algo_svg path=
-  let rec calc acc prev prev_ctrl prev_end segments=
-    match segments with | []-> (acc, prev_end) | segment::tl->
-    match segment with
-    | Line end'->
-      let acc= acc |> frame_update_f prev_end |> frame_update_f end' in
-      calc acc segment None end' tl
-    | Qcurve { ctrl; end' }->
-      let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge_f acc
-      in
-      calc acc segment (Some ctrl) end' tl
-    | Ccurve { ctrl1; ctrl2; end' }->
-      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge_f acc
-      in
-      calc acc segment (Some ctrl2) end' tl
-    | SQcurve end'->
-      let ctrl=
-        match prev_ctrl with
-        | Some prev_ctrl->
-          (match prev with
-          | Qcurve _
-          | SQcurve _ ->
-            Point.Ops.(prev_end + prev_end - prev_ctrl)
-          | _-> prev_end)
-        | None-> prev_end
-      in
-      let acc= quadratic_frame prev_end ctrl end'
-        |> frame_merge_f acc
-      in
-      calc acc segment (Some ctrl) end' tl
-    | SCcurve { ctrl=ctrl2; end' }->
-      let ctrl1=
-        match prev_ctrl with
-        | Some prev_ctrl->
-          (match prev with
-          | Ccurve _
-          | SCcurve _ ->
-            Point.Ops.(prev_end + prev_end - prev_ctrl)
-          | _-> prev_end)
-        | None-> prev_end
-      in
-      let acc= cubic_frame prev_end ctrl1 ctrl2 end'
-        |> frame_merge_f acc
-      in
-      calc acc segment (Some ctrl2) end' tl
-  in
-  let acc= { x= path.start.x; y= path.start.y; width= 0.; height= 0. }
-  and prev= Line {x= infinity; y= infinity}
-  and prev_end= path.start
-  and prev_ctrl= None in
-  match path.segments with
-  | []-> (acc, prev_end)
-  | _->
-    let (frame, last)= calc acc prev prev_ctrl prev_end path.segments in
-    (frame, last)
+let frame path= frame_with Always path
+
+let frame_algo_svg path= frame_with SameDegree path
 
 let frame_paths ?(algo=frame) paths=
   let frames= paths |> List.map (fun path->
