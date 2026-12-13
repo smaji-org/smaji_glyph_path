@@ -25,7 +25,8 @@ val perimeter : t list -> float
 (** [perimeter points] is the perimeter of the path described by the sequential points in [points]. This function treats the given points as a closed path. That is, the first and last points will be connected before the calculation is performing. *)
 
 val radian : t -> cell
-(** [radian p] is the radian angle of [p]. *)
+(** [radian p] is the radian angle of [p].
+  The result lies in [0, 2 * Float.pi); [Invalid_argument] is raised if [p] is the zero vector. *)
 
 val rotate : radian:cell -> t -> t
 (** [rotate ~radian p] return the [radian] rotated vector. *)
