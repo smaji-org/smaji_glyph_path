@@ -38,10 +38,22 @@ module Utils = Utils
 (** Internal general utils *)
 
 val glif_of_svg : ?name:string -> Svg.t -> Glif.t option
-(** Convert from svg to glif *)
+(** Convert from svg to glif.
+
+  The advance width and height of the resulting glif are taken from the
+  viewBox width and height, while the contour coordinates are kept in the
+  svg coordinate system, i.e. they are offset by the viewBox [min_x] and
+  [min_y] with respect to the em-box origin. Normalize the svg with
+  {!Svg.Adjust.viewBox_reset} or {!Svg.Adjust.viewBox_fit_frame_reset}
+  first if the viewBox min corner is not (0, 0). *)
 
 val glif_of_svg_exn : ?name:string -> Svg.t -> Glif.t
-(** Convert from svg to glif, raising an exception if the conversion fails *)
+(** Convert from svg to glif, raising an exception if the conversion fails.
+
+  Same coordinate semantics as {!glif_of_svg}: the contour coordinates are
+  offset by the viewBox [min_x] and [min_y] with respect to the em-box
+  origin; normalize the svg beforehand if the viewBox min corner is not
+  (0, 0). *)
 
 val svg_of_glif : Glif.t -> Svg.t
 (** Convert from glif to svg.
