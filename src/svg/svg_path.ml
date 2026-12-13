@@ -41,6 +41,8 @@ type arc_desc= {
 }
 
 type command=
+  | Cmd_M of point
+  | Cmd_m of point
   | Cmd_L of point
   | Cmd_l of point
   | Cmd_H of float
@@ -63,25 +65,15 @@ type command=
 
   | Cmd_z
 
-type start_point=
-  | Absolute of point
-  | Relative of point
-
 let point_translate ?(dx=0.) ?(dy=0.) p=
   Point.Ops.({x=dx;y=dy} + p)
 let point_scale ?(x=1.) ?(y=1.) p= Point.Ops.({x;y} * p)
 
-let start_point_adjust_point ~dx ~dy= function
-  | Absolute point-> Absolute (point_translate ~dx ~dy point)
-  | Relative _ as r-> r
-
-let start_point_adjust_scale ~x ~y= function
-  | Absolute point-> Absolute (point_scale ~x ~y point)
-  | Relative point-> Relative (point_scale ~x ~y point)
-
 let command_adjust_position ~dx ~dy cmd=
   let adj_p= point_translate ~dx ~dy in
   match cmd with
+  | Cmd_M point-> Cmd_M (adj_p point)
+  | Cmd_m _ as m-> m
   | Cmd_L point-> Cmd_L (adj_p point)
   | Cmd_l _ as l-> l
   | Cmd_H h-> Cmd_H (h +. dx)
@@ -116,6 +108,8 @@ let command_adjust_position ~dx ~dy cmd=
 let command_adjust_scale ~x ~y cmd=
   let scale_p= point_scale ~x ~y in
   match cmd with
+  | Cmd_M point-> Cmd_M (scale_p point)
+  | Cmd_m point-> Cmd_m (scale_p point)
   | Cmd_L point-> Cmd_L (scale_p point)
   | Cmd_l point-> Cmd_l (scale_p point)
   | Cmd_H h-> Cmd_H (h *. x)
@@ -166,14 +160,6 @@ let command_adjust_scale ~x ~y cmd=
   | Cmd_z as z-> z
 
 open Printf
-
-let start_point_to_string= function
-  | Absolute p-> sprintf "Absolute %s,%s" (string_of_float p.x) (string_of_float p.y)
-  | Relative p-> sprintf "Relative %s,%s" (string_of_float p.x) (string_of_float p.y)
-
-let start_point_to_string_svg= function
-  | Absolute p-> sprintf "M %s,%s" (string_of_float p.x) (string_of_float p.y)
-  | Relative p-> sprintf "m %s,%s" (string_of_float p.x) (string_of_float p.y)
 
 let point_to_string (p:point)= sprintf "%s,%s"
   (string_of_float p.x)
@@ -241,6 +227,8 @@ let arc_desc_to_string_svg desc=
     (string_of_float desc.end'.y)
 
 let command_to_string= function
+  | Cmd_M point-> point |> point_to_string |> sprintf "M %s"
+  | Cmd_m point-> point |> point_to_string |> sprintf "m %s"
   | Cmd_L point-> point |> point_to_string |> sprintf "L %s"
   | Cmd_l point-> point |> point_to_string |> sprintf "l %s"
   | Cmd_H float-> float |> string_of_float |> sprintf "H %s"
@@ -264,6 +252,8 @@ let command_to_string= function
 
 
 let command_to_string_svg= function
+  | Cmd_M point-> point |> point_to_string |> sprintf "M %s"
+  | Cmd_m point-> point |> point_to_string |> sprintf "m %s"
   | Cmd_L point-> point |> point_to_string |> sprintf "L %s"
   | Cmd_l point-> point |> point_to_string |> sprintf "l %s"
   | Cmd_H float-> float |> string_of_float |> sprintf "H %s"
@@ -286,15 +276,12 @@ let command_to_string_svg= function
   | Cmd_z -> "z"
 
 
-type sub= {
-  start: start_point;
-  segments: command list;
-}
+type sub= command list
 
 type t= sub list
 
 let sub_of_path (path:Path.t)=
-  let start= Absolute path.start
+  let start= Cmd_M path.start
   and segments= path.segments |> List.map @@ function
     | Path.Line point-> Cmd_L point
     | Qcurve { ctrl; end'; }-> Cmd_Q { ctrl; end' }
@@ -302,19 +289,28 @@ let sub_of_path (path:Path.t)=
     | SQcurve end'-> Cmd_T { end' }
     | SCcurve { ctrl; end'; }-> Cmd_S { ctrl2= ctrl; end' }
   in
-  { start; segments }
+  start::segments
+
+let get_start ?(prev=Point.zero) sub=
+  match sub with
+  | Cmd_M point::_ -> point
+  | Cmd_m point::_ -> Point.Ops.(prev + point)
+  | _ -> prev
+
 
 let sub_to_path_end ?(prev=Point.zero) sub=
-  let start=
-    match sub.start with
-    | Absolute point-> point
-    | Relative point-> Point.Ops.(prev + point)
-  in
+  let start= get_start ~prev sub in
   let rec to_path prev segments=
     let open Point in
     let open Ops in
     match segments with
     | []-> [], prev
+    | Cmd_M _ :: tl->
+      let ps, last= to_path start tl in
+      ps, last
+    | Cmd_m _ :: tl->
+      let ps, last= to_path start tl in
+      ps, last
     | Cmd_L point :: tl->
       let ps, last= to_path point tl in
       Path.Line point :: ps, last
@@ -383,7 +379,7 @@ let sub_to_path_end ?(prev=Point.zero) sub=
     | Cmd_z :: _->
       [Path.Line start], start
   in
-  let segments, next= sub.segments |> to_path start in
+  let segments, next= sub |> to_path start in
   Path.{ start; segments }, next
 
 let sub_to_path ?(prev=Point.zero) sub=
@@ -428,15 +424,13 @@ let paths_frame paths=
 
 (** {2 Module Adjust } *)
 module Adjust = struct
-  let translate_sub ~dx ~dy sub= {
-    start= start_point_adjust_point ~dx ~dy sub.start;
-    segments= List.map (command_adjust_position ~dx ~dy) sub.segments;
-  }
+  let translate_sub ~dx ~dy sub= List.map
+    (command_adjust_position ~dx ~dy)
+    sub
 
-  let scale_sub ~x ~y sub= {
-    start= start_point_adjust_scale ~x ~y sub.start;
-    segments= List.map (command_adjust_scale ~x ~y) sub.segments;
-  }
+  let scale_sub ~x ~y sub= List.map
+    (command_adjust_scale ~x ~y)
+    sub
 
   let translate ~dx ~dy t= List.map (translate_sub ~dx ~dy) t
 
@@ -444,38 +438,20 @@ module Adjust = struct
 end
 
 let sub_to_string_hum sub=
-  let start= start_point_to_string sub.start
-  and segments=
-    sub.segments |> List.map command_to_string
+  let segments=
+    sub |> List.map command_to_string
   in
-  String.concat "; " (start::segments)
+  String.concat "; " segments
 
 let to_string_hum t=
   t |> List.map sub_to_string_hum |> String.concat ";; "
 
-let sub_to_string_svg ?prev ?(indent=0) sub=
+let sub_to_string_svg ?(indent=0) sub=
   let indent= String.make indent ' ' in
-  let start= match sub.start with
-    | Absolute p-> sprintf "%sM %s,%s"
-      indent
-      (string_of_float p.x)
-      (string_of_float p.y)
-    | Relative p->
-      match prev with
-      | Some Point.{x;y}->
-        sprintf "%sM %s,%s" indent
-          (string_of_float (x+.p.x))
-          (string_of_float (y+.p.y))
-      | None->
-        sprintf "%sm %s,%s"
-          indent
-          (string_of_float p.x)
-          (string_of_float p.y)
-  and segments=
-    sub.segments |> List.map command_to_string_svg
+  let segments=
+    sub |> List.map command_to_string_svg
   in
-  let path= start::segments in
-  String.concat (sprintf "\n%s" indent) path
+  indent ^ String.concat (sprintf "\n%s" indent) segments
 
 
 let to_string_svg ?(indent=0) t= t
@@ -874,27 +850,78 @@ let sub_of_parser_commands (commands:Parser.command list)=
 
       | Cmd_Z | Cmd_z-> [Cmd_z] , tl
   in
-  match commands with
-  | Cmd_M (point::points)::tl->
-    (try
-      let start= Absolute point in
+  try
+    match commands with
+    | Cmd_M(point::points) :: tl->
       let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
-      Some { start; segments }, remaining
-    with _ -> None, commands)
-  | Cmd_m (point::points)::tl->
-    (try
-      let start= Relative point in
+      Cmd_M point::segments, remaining
+    | Cmd_m(point::points) :: tl->
       let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
-      Some { start; segments }, remaining
-    with _-> None, commands)
-  | _-> None, commands
+      Cmd_m point::segments, remaining
+
+    | Cmd_L(point::points) :: tl->
+      let (segments, remaining)= of_parser_commands ((Cmd_L points)::tl) in
+      Cmd_L point::segments, remaining
+    | Cmd_l(point::points) :: tl->
+      let segments, remaining= of_parser_commands ((Cmd_l points)::tl) in
+      Cmd_l point::segments, remaining
+    | Cmd_H(float::floats) :: tl->
+      let (segments, remaining)= of_parser_commands ((Cmd_H floats)::tl) in
+      Cmd_H float::segments, remaining
+    | Cmd_h(float::floats) :: tl->
+      let segments, remaining= of_parser_commands (Cmd_h floats :: tl) in
+      Cmd_h float::segments, remaining
+    | Cmd_V (float::floats)::tl->
+      let segments, remaining= of_parser_commands (Cmd_V floats :: tl) in
+      Cmd_V float :: segments, remaining
+    | Cmd_v (float::floats)::tl->
+      let segments, remaining= of_parser_commands (Cmd_v floats :: tl) in
+      Cmd_v float :: segments, remaining
+
+    | Cmd_C (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_C descs :: tl) in
+      Cmd_C desc :: segments, remaining
+    | Cmd_c (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_c descs :: tl) in
+      Cmd_c desc :: segments, remaining
+    | Cmd_S (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_S descs :: tl) in
+      Cmd_S desc :: segments, remaining
+    | Cmd_s (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_s descs :: tl) in
+      Cmd_s desc :: segments, remaining
+
+    | Cmd_Q (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_Q descs :: tl) in
+      Cmd_Q desc :: segments, remaining
+    | Cmd_q (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_q descs :: tl) in
+      Cmd_q desc :: segments, remaining
+    | Cmd_T (point::points)::tl->
+      let segments, remaining= of_parser_commands (Cmd_T points :: tl) in
+      Cmd_T { end'= point } :: segments, remaining
+    | Cmd_t (point::points)::tl->
+      let segments, remaining= of_parser_commands (Cmd_t points :: tl) in
+      Cmd_t { end'= point } :: segments, remaining
+
+    | Cmd_A (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_A descs :: tl) in
+      Cmd_A desc :: segments, remaining
+    | Cmd_a (desc::descs)::tl->
+      let segments, remaining= of_parser_commands (Cmd_a descs :: tl) in
+      Cmd_a desc :: segments, remaining
+
+    | Cmd_Z::tl-> [Cmd_z], tl
+    | Cmd_z::tl -> [Cmd_z] , tl
+    | _-> invalid_arg "malformed svg command"
+  with _-> [], commands
 
 let rec of_parser_commands (commands:Parser.command list)=
   match sub_of_parser_commands commands with
-  | Some cmd, remaining->
+  | [], remaining-> [], remaining
+  | cmd, remaining->
     let cmds, remaining= of_parser_commands remaining in
     (cmd::cmds), remaining
-  | None, remaining-> [], remaining
 
 let of_string str=
   match Utils.MiniParsec.parse_string Parser.path str with

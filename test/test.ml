@@ -63,8 +63,8 @@ module TestSvg = struct
       print_endline path_str
     | None-> ());
     [%expect "
-      Absolute 12.0,23.0; L -3.0,1.0
-      Relative 0.2,0.3; L 20.0,20.0"]
+      M 12.0,23.0; L -3.0,1.0
+      m 0.2,0.3; L 20.0,20.0"]
 
 
   let%expect_test "move_relative"=
@@ -73,7 +73,7 @@ module TestSvg = struct
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
       print_endline path_str
     | None-> ());
-    [%expect "Relative 12.0,23.0; l -3.0,1.0; l 2.0,3.0; L 20.0,20.0"]
+    [%expect "m 12.0,23.0; l -3.0,1.0; l 2.0,3.0; L 20.0,20.0"]
 
 
   let%expect_test "Ccurve"=
@@ -82,7 +82,7 @@ module TestSvg = struct
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
       print_endline path_str
     | None-> ());
-    [%expect "Absolute 20.0,20.0; C {ctrl1: 1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}; C {ctrl1: -1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}; C {ctrl1: 1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}"]
+    [%expect "M 20.0,20.0; C {ctrl1: 1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}; C {ctrl1: -1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}; C {ctrl1: 1.0,2.0; ctrl2: 3.0,4.0; end: 5.0,6.0}"]
 
   let%expect_test "SCcurve"=
     (match Svg.Svg_path.of_string "M20,20S3,4,5,6-3,4,5,6\n3,4,5,6" with
@@ -90,7 +90,7 @@ module TestSvg = struct
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
       print_endline path_str
     | None-> ());
-    [%expect "Absolute 20.0,20.0; S {ctrl2: 3.0,4.0; end: 5.0,6.0}; S {ctrl2: -3.0,4.0; end: 5.0,6.0}; S {ctrl2: 3.0,4.0; end: 5.0,6.0}"]
+    [%expect "M 20.0,20.0; S {ctrl2: 3.0,4.0; end: 5.0,6.0}; S {ctrl2: -3.0,4.0; end: 5.0,6.0}; S {ctrl2: 3.0,4.0; end: 5.0,6.0}"]
 
 
   let%expect_test "Qcurve"=
@@ -99,7 +99,7 @@ module TestSvg = struct
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
       print_endline path_str
     | None-> ());
-    [%expect "Absolute 20.0,20.0; Q {ctrl: 1.0,2.0; end: 3.0,4.0}; Q {ctrl: -1.0,2.0; end: 3.0,4.0}; q {ctrl: 1.0,2.0; end: 3.0,4.0}"]
+    [%expect "M 20.0,20.0; Q {ctrl: 1.0,2.0; end: 3.0,4.0}; Q {ctrl: -1.0,2.0; end: 3.0,4.0}; q {ctrl: 1.0,2.0; end: 3.0,4.0}"]
 
   let%expect_test "SQcurve"=
     (match Svg.Svg_path.of_string "M20,20T1,2-1,2t1,2" with
@@ -107,7 +107,7 @@ module TestSvg = struct
       let path_str= path |> List.map Svg.Svg_path.sub_to_string_hum |> String.concat "\n" in
       print_endline path_str
     | None-> ());
-    [%expect "Absolute 20.0,20.0; T 1.0,2.0; T -1.0,2.0; t 1.0,2.0"]
+    [%expect "M 20.0,20.0; T 1.0,2.0; T -1.0,2.0; t 1.0,2.0"]
 
 
   let%expect_test "viewBox"=
@@ -118,46 +118,38 @@ module TestSvg = struct
 
   let viewBox= Svg.ViewBox.{ min_x= 1.0; min_y= 2.0; width= 4.0; height= 3.0 }
   and path1=
-    Svg.Svg_path.{
-      start= Absolute {x=1.0; y=2.};
-      segments= [
-        Cmd_l {x=3.0; y=4.};
-        Cmd_v 5.0;
-        Cmd_h 6.0;
-        ];
-    }
+    Svg.Svg_path.[
+      Cmd_M {x=1.0; y=2.0};
+      Cmd_l {x=3.0; y=4.};
+      Cmd_v 5.0;
+      Cmd_h 6.0;
+      ];
   and path2=
-    Svg.Svg_path.{
-      start= Relative {x=10.0; y=10.};
-      segments= [
-        Cmd_l {x=3.0; y=4.};
-        Cmd_v 5.0;
-        Cmd_h 6.0;
-        Cmd_t { end'= {x=7.0; y=8.} };
-        Cmd_C {
-          ctrl1= {x=100.0; y=100.};
-          ctrl2= {x=150.0; y=30.};
-          end'= {x=200.0; y=50.};
-          };
-        ];
-    }
+    Svg.Svg_path.[
+      Cmd_m {x=10.0; y=10.};
+      Cmd_l {x=3.0; y=4.};
+      Cmd_v 5.0;
+      Cmd_h 6.0;
+      Cmd_t { end'= {x=7.0; y=8.} };
+      Cmd_C {
+        ctrl1= {x=100.0; y=100.};
+        ctrl2= {x=150.0; y=30.};
+        end'= {x=200.0; y=50.};
+        };
+      ];
   and path3=
-    Svg.Svg_path.{
-      start= Absolute {x=1.0; y=2.};
-      segments= [
-        Cmd_l {x=3.0; y=4.};
-        Cmd_v 4.0;
-        Cmd_h 6.0;
-        ];
-    }
+    Svg.Svg_path.[
+      Cmd_M {x=1.0; y=2.0};
+      Cmd_l {x=3.0; y=4.};
+      Cmd_v 4.0;
+      Cmd_h 6.0;
+      ];
   and path4=
-    Svg.Svg_path.{
-      start= Relative {x=10.0; y=10.};
-      segments= [
-        Cmd_l {x=5.0; y=5.};
-        Cmd_z;
-      ]
-    }
+    Svg.Svg_path.[
+      Cmd_m {x=10.0; y=10.};
+      Cmd_l {x=5.0; y=5.};
+      Cmd_z;
+    ]
 
   let paths_individual= [
     [path1];

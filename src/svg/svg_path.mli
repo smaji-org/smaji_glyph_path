@@ -36,6 +36,8 @@ type arc_desc = {
 
 (** Path commands *)
 type command =
+  | Cmd_M of point
+  | Cmd_m of point
   | Cmd_L of point
   | Cmd_l of point
   | Cmd_H of float
@@ -54,19 +56,11 @@ type command =
   | Cmd_a of arc_desc
   | Cmd_z
 
-type start_point = Absolute of point | Relative of point
-
 (** {2 Point or path command adjustment } *)
 
 val point_translate : ?dx:float -> ?dy:float -> point -> point
 
 val point_scale : ?x:float -> ?y:float -> point -> point
-
-val start_point_adjust_point :
-  dx:float -> dy:float -> start_point -> start_point
-
-val start_point_adjust_scale :
-  x:float -> y:float -> start_point -> start_point
 
 val command_adjust_position : dx:float -> dy:float -> command -> command
 
@@ -75,10 +69,6 @@ val command_adjust_scale : x:float -> y:float -> command -> command
 (** {2 Convert the given point or path command to string } *)
 
 (** For each type, there are two versions of converter: with or without [_svg] suffix respectively. The [_svg] version converts the given value to svg-formatted plain text, while the other version converts the given value to human readable verion. *)
-
-val start_point_to_string : start_point -> string
-
-val start_point_to_string_svg : start_point -> string
 
 val point_to_string : point -> string
 
@@ -106,7 +96,7 @@ val command_to_string_svg : command -> string
 
 (** {2 Sub segment and path descriptions} *)
 
-type sub = { start : start_point; segments : command list; }
+type sub = command list
 (** svg sub path *)
 
 type t = sub list
@@ -148,9 +138,8 @@ val to_string_hum : t -> string
 (** [to_string_hum path] is the human readable representation of [path] *)
 
 val sub_to_string_svg :
-  ?prev:point -> ?indent:int -> sub -> string
-(** [sub_to_string_svg ?prev ?indent sub] is the svg formatted string of [sub].
-  - if [prev] is given, a relative path is reallocated based on it.
+  ?indent:int -> sub -> string
+(** [sub_to_string_svg ?indent sub] is the svg formatted string of [sub].
   - [indent] is default to zero. An [indent] spaces prefixed string is returned.
   *)
 
