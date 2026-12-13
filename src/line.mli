@@ -71,7 +71,8 @@ val get_intersection_point : intersection -> point
   Raises [Invalid_argument] if [i] is [Line] or [None]. *)
 
 val intersection : t -> t -> intersection
-(** [intersection l1 l2] returns the intersection of the lines [l1] and [l2]. Parallelism is detected by the vanishing cross product of the two direction vectors; no case distinction between orientations is needed. *)
+(** [intersection l1 l2] returns the intersection of the lines [l1] and [l2].
+  Parallelism is detected via the cross product of the two direction vectors with a relative tolerance: two vectors are considered parallel when [abs (cross v1 v2) <= 1e-12 *. len v1 *. len v2]. *)
 
 (** {2 Vector utils } *)
 

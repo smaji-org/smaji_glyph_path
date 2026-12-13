@@ -79,19 +79,32 @@ type intersection=
 let cross (v1:point) (v2:point)=
   v1.x *. v2.y -. v1.y *. v2.x
 
+let vector_len (vec:point)=
+  Float.sqrt(vec.x *. vec.x +. vec.y *. vec.y)
+
+(*
+  Relative tolerance for deciding whether a cross product vanishes.
+  Two vectors are considered parallel when |cross v1 v2| <= epsilon * len(v1) * len(v2),
+  so that mathematically parallel vectors whose cross product does not vanish exactly because of floating point rounding are still judged parallel.
+  *)
+let epsilon= 1e-12
+
+let parallel (v1:point) (v2:point)=
+  Float.abs (cross v1 v2) <= epsilon *. vector_len v1 *. vector_len v2
+
 let intersection (l1:t) (l2:t)=
   let open Point.Ops in
   let d= l2.origin - l1.origin in
-  let denom= cross l1.vec l2.vec in
-  if denom = 0. then
+  if parallel l1.vec l2.vec then
     (* parallel: the lines coincide iff d is also parallel to l1.vec *)
-    if cross d l1.vec = 0. then
+    if parallel d l1.vec then
       Line l1
     else
       None
   else
     (* solve l1.origin + t * l1.vec = l2.origin + s * l2.vec
      * crossing both sides with l2.vec gives t = (d x l2.vec) / (l1.vec x l2.vec) *)
+    let denom= cross l1.vec l2.vec in
     let t= (cross d l2.vec) /. denom in
     Point (l1.origin + t *> l1.vec)
 
@@ -100,9 +113,6 @@ let get_intersection_point= function
   | Line _ | None-> invalid_arg "parallel lines"
 
 (* vector utils *)
-
-let vector_len (vec:point)=
-  Float.sqrt(vec.x *. vec.x +. vec.y *. vec.y)
 
 let extended_vec (vec:point) len=
   let vec_len= vector_len vec in
