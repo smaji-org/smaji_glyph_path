@@ -70,5 +70,6 @@ val plot :
   point list
 (** [plot ?s points] plot an any-degree curve described by [points], the total steps [?s] is default to the length of the path described by [points] *)
 
-val best_fit_frame : point list -> point * point
-(** [best_fit_frame points] is the best fit rectangle frame of the content described by [points] *)
+val best_fit_frame : point list -> Path.frame
+(** [best_fit_frame points] is the best fit rectangle frame of the content described by [points].
+  Raises [Invalid_argument] if [points] is empty. *)

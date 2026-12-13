@@ -93,22 +93,17 @@ let plot ?s points=
       lerp points
       ((float_of_int step) /. (float_of_int s)))
 
-let best_fit_frame plots=
+let best_fit_frame (plots:point list)=
   match plots with
   | []-> invalid_arg "empty plots is invalid"
-  | _->
-    ListLabels.fold_left
-      ~f:(fun ((p_min, p_max): point * point) (p:point)->
-        let min_x= Float.min p_min.x p.x
-        and min_y= Float.min p_min.y p.y
-        and max_x= Float.max p_max.x p.x
-        and max_y= Float.max p_max.y p.y in
-        let min= Point.{x= min_x; y= min_y}
-        and max= Point.{x= max_x; y= max_y} in
-        (min, max)
-      )
-      ~init:Point.(
-        {x= Float.infinity; y= Float.infinity},
-        {x= Float.neg_infinity; y= Float.neg_infinity}
-      )
-      plots
+  | hd::tl->
+    let (min_x, min_y, max_x, max_y)=
+      ListLabels.fold_left tl
+        ~init:(hd.x, hd.y, hd.x, hd.y)
+        ~f:(fun (min_x, min_y, max_x, max_y) (p:point)->
+          (Float.min min_x p.x,
+          Float.min min_y p.y,
+          Float.max max_x p.x,
+          Float.max max_y p.y))
+    in
+    { Path.x= min_x; y= min_y; width= max_x -. min_x; height= max_y -. min_y }
