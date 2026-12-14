@@ -53,8 +53,10 @@ let glif_of_svg_exn ?(name="") (svg:Svg.t)=
   }
 
 let glif_of_svg ?(name="") (svg:Svg.t)=
-  try Some (glif_of_svg_exn ~name svg) with
-  | _-> None
+  (* only data errors are turned into None, internal bugs (Match_failure,
+   * Assert_failure, ...) still propagate, in line with the other entry
+   * points of this library *)
+  Utils.protect (fun ()-> glif_of_svg_exn ~name svg)
 
 
 let svg_of_glif (glif:Glif.t)=
