@@ -46,14 +46,15 @@ module TestPoint = struct
       (Ops.(to_string (2. /> p)))
       (Ops.(to_string (p *< 2.)))
       (Ops.(to_string ({x= 6.; y= 4.} /< 2.)));
+    (* abs / neg / tuple roundtrip *)
+    Printf.printf "%s %s %s\n"
+      (to_string (abs {x= -3.; y= 4.}))
+      (to_string (neg {x= -3.; y= 4.}))
+      (to_string (of_tuple (to_tuple {x= 1.5; y= -2.5})));
     [%expect {|
       (4.0,6.0) (2.0,2.0) (3.0,8.0) (3.0,2.0)
-      (2.0,4.0) (2.0,1.0) (2.0,4.0) (3.0,2.0)|}]
-
-  let%expect_test "abs and neg"=
-    let p= {x= -3.; y= 4.} in
-    Printf.printf "%s %s\n" (to_string (abs p)) (to_string (neg p));
-    [%expect {| (3.0,4.0) (3.0,-4.0)|}]
+      (2.0,4.0) (2.0,1.0) (2.0,4.0) (3.0,2.0)
+      (3.0,4.0) (3.0,-4.0) (1.5,-2.5)|}]
 
   let%expect_test "distance length perimeter"=
     let o= {x= 0.; y= 0.}
@@ -90,12 +91,6 @@ module TestPoint = struct
     check_point "rotate 180" r2 {x= -1.; y= -2.};
     print_endline "rotate checked";
     [%expect {| rotate checked|}]
-
-  let%expect_test "tuple roundtrip"=
-    let p= {x= 1.5; y= -2.5} in
-    check_point "to_tuple/of_tuple" (of_tuple (to_tuple p)) p;
-    print_endline "tuple checked";
-    [%expect {| tuple checked|}]
 
   (* known limitation: division raises when ANY component of the divisor is
    * zero, even if the other component is valid *)
@@ -167,18 +162,11 @@ module TestLine = struct
     (match intersection l5 l6 with
     | None-> ()
     | _-> failwith "should be parallel (relative tolerance)");
+    (* get_intersection_point accepts only the Point case *)
+    expect_invalid_arg "get_intersection_point None"
+      (fun ()-> ignore (get_intersection_point (intersection l1 l4) : Point.t));
     print_endline "intersection checked";
     [%expect {| intersection checked|}]
-
-  let%expect_test "get_intersection_point errors"=
-    let l= of_slope ~x:1. ~y:0. Point.zero
-    and l2= of_slope ~x:1. ~y:0. Point.{x= 0.; y= 2.} in
-    (match intersection l l2 with
-    | None-> expect_invalid_arg "get_intersection_point None"
-        (fun ()-> ignore (get_intersection_point (intersection l l2) : Point.t))
-    | _-> failwith "should be parallel");
-    print_endline "errors checked";
-    [%expect {| errors checked|}]
 
   let%expect_test "vector utils"=
     check "vector_len" (near (vector_len Point.{x= 3.; y= 4.}) 5.);
@@ -273,6 +261,10 @@ module TestBezier = struct
     check "plot_cubic is plot3" (plot_cubic ~s:3 p0 p1 p2 p3 = plot3 ~s:3 p0 p1 p2 p3);
     expect_invalid_arg "plot2 ~s:0" (fun ()-> ignore (plot2 ~s:0 p0 p1 p2 : Point.t list));
     expect_invalid_arg "plot ~s:0" (fun ()-> ignore (plot ~s:0 [p0; p1] : Point.t list));
+    (* known limitation (CHANGES): a single-point list raises instead of
+     * returning the point itself *)
+    expect_invalid_arg "plot single point"
+      (fun ()-> ignore (plot [p0] : Point.t list));
     print_endline "plot checked";
     [%expect {| plot checked|}]
 
@@ -367,6 +359,10 @@ module TestPath = struct
     check "get_end" (get_end path = {x= 3.; y= 0.});
     check "is_closed" (not (is_closed path));
     check "is_open" (is_open path);
+    (* an empty path ends at its start and is not closed *)
+    let empty= { start= {x= 1.; y= 2.}; segments= [] } in
+    check "get_end empty" (get_end empty = {x= 1.; y= 2.});
+    check "is_closed empty" (not (is_closed empty));
     print_endline "transform checked";
     [%expect {| transform checked|}]
 
@@ -518,9 +514,10 @@ module TestSvg = struct
       {min_x: 1.0; min_y: 2.0; width: 3.0; height: 4.0}
       too few numbers rejected|}]
 
-  let%expect_test "svg_to_string individual and continuous"=
+  let%expect_test "svg_to_string individual, continuous and with Z"=
     Svg.to_svg_string svg_individual |> print_endline;
     Svg.to_svg_string svg_continuous |> print_endline;
+    Svg.to_svg_string svg_closed |> print_endline;
     [%expect {|
       <svg viewBox="1.0,2.0 4.0,3.0" xmlns="http://www.w3.org/2000/svg">
         <path d="
@@ -552,11 +549,7 @@ module TestSvg = struct
           t 7.0,8.0
           C 100.0,100.0,150.0,30.0,200.0,50.0"
         />
-      </svg>|}]
-
-  let%expect_test "svg_to_string with Z"=
-    Svg.to_svg_string svg_closed |> print_endline;
-    [%expect {|
+      </svg>
       <svg viewBox="1.0,2.0 4.0,3.0" xmlns="http://www.w3.org/2000/svg">
         <path d="
           M 1.0,2.0
@@ -693,7 +686,9 @@ module TestSvg = struct
 
   let%expect_test "load_file a.svg"=
     (match Svg.load_file "a.svg" with
-    | Some svg-> svg |> Svg.to_svg_string |> print_endline
+    | Some svg->
+      svg |> Svg.to_svg_string |> print_endline;
+      svg |> Svg.Adjust.viewBox_fit_frame_reset |> Svg.to_svg_string |> print_endline
     | None-> print_endline "");
     [%expect {|
       <svg viewBox="45.0,-33.8 150.0,150.0" xmlns="http://www.w3.org/2000/svg">
@@ -712,14 +707,7 @@ module TestSvg = struct
           V 99.8
           z"
         />
-      </svg>|}]
-
-  let%expect_test "file_fit_frame_a"=
-    (match Svg.load_file "a.svg" with
-    | Some svg->
-      svg |> Svg.Adjust.viewBox_fit_frame_reset |> Svg.to_svg_string |> print_endline
-    | None-> print_endline "");
-    [%expect {|
+      </svg>
       <svg viewBox="0.0,0.0 60.3,120.6" xmlns="http://www.w3.org/2000/svg">
         <path d="
           M 60.2,120.6
@@ -923,9 +911,8 @@ module TestGlif = struct
       ~f:(fun (str, expect)->
         check ("type of " ^ (if str = "" then "empty string" else str))
           (contour_point_type_of_string str = expect));
-    (try ignore (contour_point_type_of_string "bogus");
-      failwith "unknown type should raise"
-     with Invalid_argument _-> ());
+    expect_invalid_arg "contour_point_type bogus"
+      (fun ()-> ignore (contour_point_type_of_string "bogus"));
     print_endline "contour_point_type checked";
     [%expect {| contour_point_type checked|}]
 
@@ -949,6 +936,52 @@ module TestGlif = struct
       malformed float: rejected
       unknown point type: rejected
       glif negative checked|}]
+
+  (* the glif printers had no direct coverage: what glif_string_of_t emits
+   * must be accepted back by of_string and yield the same value *)
+  let%expect_test "glif_string_of_t roundtrip"=
+    let glif= {
+      name= "g";
+      format= 2;
+      formatMinor= 0;
+      advance= {width= 554.; height= 712.};
+      unicodes= [0x62];
+      elements= [
+        Contour {
+          identifier= None;
+          points= [
+            { p= Point.{x= 0.; y= 0.}; typ= Move };
+            { p= Point.{x= 100.; y= 0.}; typ= Line };
+            { p= Point.{x= 100.; y= 100.}; typ= Line };
+            { p= Point.{x= 0.; y= 0.}; typ= Line };
+          ];
+        };
+      ];
+    } in
+    let str= glif_string_of_t glif in
+    print_endline str;
+    check "small glif roundtrip" (of_string str = Some glif);
+    (* the same on a real file: b.xml survives a print/parse roundtrip *)
+    (match load_file "b.xml" with
+    | Some glif->
+      check "b.xml roundtrip" (of_string (glif_string_of_t glif) = Some glif)
+    | None-> failwith "b.xml should load");
+    print_endline "glif string roundtrip checked";
+    [%expect {|
+      <?xml version="1.0" encoding="UTF-8"?>
+      <glyph name="g" format="2" formatMinor="0">
+        <advance width="554.0" height="712.0" />
+        <unicode hex="62" />
+        <outline>
+          <contour>
+            <point x="0.0" y="0.0" type="move" />
+            <point x="100.0" y="0.0" type="line" />
+            <point x="100.0" y="100.0" type="line" />
+            <point x="0.0" y="0.0" type="line" />
+          </contour>
+        </outline>
+      </glyph>
+      glif string roundtrip checked|}]
 
   let%expect_test "outline_of_points rejects malformed contour"=
     (* a contour with a non-leading move point *)
@@ -989,24 +1022,14 @@ module TestRoundtrip = struct
   (* known limitation: the start point of a closed sub path may drift and Z
    * degenerates to an explicit Line back to the start, but the bounding
    * frame of the content is preserved *)
-  let%expect_test "closed path frame is preserved"=
-    let sub= Svg.Svg_path.[
+  let%expect_test "roundtrip preserves frames"=
+    let sub_closed= Svg.Svg_path.[
       Cmd_M {Point.x= 10.; y= 90.};
       Cmd_L {Point.x= 90.; y= 90.};
       Cmd_L {Point.x= 90.; y= 10.};
       Cmd_z;
-    ] in
-    let svg= Svg.{
-      viewBox= {Svg.ViewBox.min_x= 0.; min_y= 0.; width= 100.; height= 100.};
-      paths= [ [ sub ] ];
-    } in
-    let svg2= svg_of_glif (glif_of_svg_exn svg) in
-    check_frame "closed frame" svg svg2;
-    print_endline "closed roundtrip checked";
-    [%expect {| closed roundtrip checked|}]
-
-  let%expect_test "open path and curve frames are preserved"=
-    let sub_open= Svg.Svg_path.[
+    ]
+    and sub_open= Svg.Svg_path.[
       Cmd_M {Point.x= 0.; y= 0.};
       Cmd_L {Point.x= 10.; y= 0.};
       Cmd_L {Point.x= 10.; y= 10.};
@@ -1021,14 +1044,15 @@ module TestRoundtrip = struct
       Cmd_q {ctrl= {Point.x= 15.; y= -5.}; end'= {Point.x= 20.; y= 0.}};
     ] in
     let svg= Svg.{
-      viewBox= {Svg.ViewBox.min_x= 0.; min_y= 0.; width= 30.; height= 30.};
-      paths= [ [ sub_open ]; [ sub_curve ] ];
+      viewBox= {Svg.ViewBox.min_x= 0.; min_y= 0.; width= 100.; height= 100.};
+      paths= [ [ sub_closed ]; [ sub_open ]; [ sub_curve ] ];
     } in
     let svg2= svg_of_glif (glif_of_svg_exn svg) in
+    check_frame "closed frame" svg svg2;
     check_frame "open frame" svg svg2;
     check_frame "curve frame" svg svg2;
-    print_endline "open/curve roundtrip checked";
-    [%expect {| open/curve roundtrip checked|}]
+    print_endline "roundtrip frames checked";
+    [%expect {| roundtrip frames checked|}]
 
   (* documented semantics: the advance is taken from the viewBox width and
    * height, while the contour coordinates stay in the svg coordinate system,
@@ -1093,9 +1117,8 @@ module TestRoundtrip = struct
                     Svg.Svg_path.Cmd_M {Point.x= 1.; y= 1.} ] ] ];
     } in
     check "glif_of_svg None" (glif_of_svg svg = None);
-    (try ignore (glif_of_svg_exn svg : Glif.t);
-      failwith "glif_of_svg_exn should raise"
-     with Invalid_argument _-> ());
+    expect_invalid_arg "glif_of_svg_exn"
+      (fun ()-> ignore (glif_of_svg_exn svg : Glif.t));
     print_endline "glif_of_svg negative checked";
     [%expect {| glif_of_svg negative checked|}]
 end
