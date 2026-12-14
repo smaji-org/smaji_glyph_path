@@ -468,7 +468,7 @@ let glif_string_of_outline_elm ?(indent=0) elm=
     sprintf "%s<component %s />" indent_str attrs
   | Contour contour->
     let attr= contour.identifier
-      |> Option.map (sprintf " identifier=\"%s\" ")
+      |> Option.map (sprintf " identifier=\"%s\"")
       |> Option.value ~default:""
     in
     let points= contour.points
