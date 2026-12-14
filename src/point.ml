@@ -34,16 +34,20 @@ let of_tuple (x,y)= {x;y}
 module Ops = struct
   let ( *> ) f p= { x= f *. p.x; y= f *. p.y }
   let ( /> ) f p=
-    if p.x = 0. || p.y = 0. then invalid_arg "division by zero" else
+    if p.x = 0. then invalid_arg "division by zero (x)" else
+    if p.y = 0. then invalid_arg "division by zero (y)" else
     { x= f /. p.x; y= f /. p.y }
   let ( *< ) = Fun.flip ( *> )
-  let ( /< ) p f= { x= p.x /. f; y= p.y /. f}
+  let ( /< ) p f=
+    if f = 0. then invalid_arg "division by zero" else
+    { x= p.x /. f; y= p.y /. f}
 
   let ( + ) p1 p2= { x= p1.x+.p2.x; y= p1.y+.p2.y }
   let ( - ) p1 p2= { x= p1.x-.p2.x; y= p1.y-.p2.y }
   let ( * ) p1 p2= { x= p1.x*.p2.x; y= p1.y*.p2.y }
   let ( / ) p1 p2=
-    if p2.x = 0. || p2.y = 0. then invalid_arg "division by zero" else
+    if p2.x = 0. then invalid_arg "division by zero (x)" else
+    if p2.y = 0. then invalid_arg "division by zero (y)" else
     { x= p1.x/.p2.x; y= p1.y/.p2.y }
 end
 
